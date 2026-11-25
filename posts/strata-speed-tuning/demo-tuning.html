@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Strata Qwen3.8 IQ3_S 속도 튜닝 실측 데이터 탐색기</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --soft: #eef2f8;
+      --ink: #171a22;
+      --muted: #5a6578;
+      --line: rgba(20, 28, 45, 0.12);
+      --accent: #3f5fa8;
+      --accent2: #be5435;
+      --ok: #287757;
+      --warn: #b45309;
+      --bar-bg: rgba(63, 95, 168, 0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c;
+        --panel: #191d27;
+        --soft: #202634;
+        --ink: #ecf0f8;
+        --muted: #9aa5b8;
+        --line: rgba(255, 255, 255, 0.12);
+        --accent: #7aa2ff;
+        --accent2: #f28b6b;
+        --ok: #5cd09b;
+        --warn: #f5b963;
+        --bar-bg: rgba(122, 162, 255, 0.18);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font: 12.5px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .title {
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bar-bg);
+      color: var(--accent);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 5px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    @media (prefers-color-scheme: dark) {
+      button.active { color: #0e121a; }
+    }
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .view { display: none; flex-direction: column; gap: 12px; height: 100%; }
+    .view.active { display: flex; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 230px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .session-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .session-btn {
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      background: var(--soft);
+      border-color: transparent;
+    }
+    .session-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (max-width: 600px) {
+      .detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric {
+      background: var(--soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .metric-label { font-size: 11px; color: var(--muted); }
+    .metric-val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .note strong { color: var(--ink); }
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .sim-grid { grid-template-columns: 1fr; }
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .result-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .big-speed {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span>Strata Qwen3.8 IQ3_S 튜닝 실측 데이터</span>
+      <span class="pill">RTX 3090 · Ryzen 7500F</span>
+    </div>
+    <div class="tabs">
+      <button class="active" data-tab="timeline">세션별 속도 추이 (S04~S28)</button>
+      <button data-tab="ab">A/B 통제 실험</button>
+      <button data-tab="sim">디코드 공식 시뮬레이터</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. 세션별 추이 -->
+    <section class="view active" id="view-timeline">
+      <div class="card">
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--accent)"></i>평균 속도 (tok/s)</span>
+          <span><i class="swatch" style="background:var(--accent2)"></i>1스텝 시간 (ms/step, 낮을수록 빠름)</span>
+          <span><i class="swatch" style="background:var(--ok)"></i>최대 속도 (tok/s)</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart-timeline"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="session-pills" id="session-pills"></div>
+        <div class="detail-grid" id="session-metrics"></div>
+        <p class="note" id="session-note"></p>
+      </div>
+    </section>
+
+    <!-- 2. A/B 벤치마크 -->
+    <section class="view" id="view-ab">
+      <div class="card">
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--accent)"></i>코딩 (250 tok)</span>
+          <span><i class="swatch" style="background:var(--ok)"></i>한국어 (250 tok)</span>
+          <span><i class="swatch" style="background:var(--accent2)"></i>멀티턴 2차 (7.1K ctx)</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart-ab"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <p class="note">
+          <strong>A/B 비교 결과:</strong> <code>0.1.66</code>에서 RTX 3090 기본값이 <code>pcie_frac=0.00</code>으로 고정되며 미스 전문가를 전부 6코어 CPU에 몰아주던 현상을 <code>--pcie-frac 0.35</code>로 해제하자 <strong>코딩 +21.7%(45.1 → 54.9 tok/s)</strong>, <strong>멀티턴 +25.8%(48.9 → 61.5 tok/s)</strong>가 상승했습니다. 반면 <code>--conversation-cache-mib 1536</code> 강제 고정은 64GB RAM 여유를 압박해 한국어 속도를 <code>51.4 → 46.3 tok/s</code>로 떨어뜨렸습니다.
+        </p>
+      </div>
+    </section>
+
+    <!-- 3. 속도 공식 시뮬레이터 -->
+    <section class="view" id="view-sim">
+      <div class="card">
+        <div class="result-banner">
+          <div>
+            <div class="metric-label">예상 디코드 속도 = (전진 토큰 / 스텝 시간) × 1000</div>
+            <div class="big-speed" id="sim-speed">59.4 tok/s</div>
+          </div>
+          <div class="session-pills">
+            <button class="session-btn" onclick="applyPreset(2.74, 39.6)">S12 과거 (39.6ms)</button>
+            <button class="session-btn" onclick="applyPreset(3.12, 72.3)">S25 하락 (72.3ms)</button>
+            <button class="session-btn" onclick="applyPreset(3.25, 34.0)">S28 장문 (34.0ms)</button>
+            <button class="session-btn" onclick="applyPreset(2.21, 25.0)">S31 Arena+Async (25.0ms)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card sim-grid">
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>스텝당 전진 토큰 수 (MTP 효율)</span>
+            <span id="val-tok">2.21 tok/step</span>
+          </div>
+          <input type="range" id="rng-tok" min="2.00" max="3.80" step="0.01" value="2.21">
+          <p class="note">산문/추론(수락률 ~62%)은 2.4~2.5, 코딩/구조화 출력(수락률 ~81%+)은 3.2~3.5 수준입니다.</p>
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>1스텝 하드웨어 소요 시간</span>
+            <span id="val-ms">25.0 ms/step</span>
+          </div>
+          <input type="range" id="rng-ms" min="20.0" max="85.0" step="0.1" value="25.0">
+          <p class="note">RAM Arena 진입 여부(S29 <code>50.3 ms</code> vs S31 <code>25.0 ms</code>)와 엔진 설정에 따라 달라집니다.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SESSIONS = [
+      {
+        id: 'S04', engine: '0.1.56', avg: 70.9, max: 108.4, ms: 44.4, adv: 2.78, hit: 90.0, ctx: '59.1K',
+        note: '동일 IQ3_S 모델 · 과거 기본값(TailSkip=7, NOWAIT=1, pcie=0.55, Q5_K head, mmap 폴백, 7,674 슬롯). 381개 요청 평균 70.9 tok/s를 기록했습니다.'
+      },
+      {
+        id: 'S12', engine: '0.1.59', avg: 71.6, max: 115.0, ms: 39.6, adv: 2.74, hit: 88.4, ctx: '78.6K',
+        note: '동일 IQ3_S 모델 · 과거 최고점(평균 71.6, 최대 115.0 tok/s). 50.1 GiB RAM 확보로 46.84 GiB Arena 로드 + 7,843 슬롯 + pcie=0.55 환경에서 39.6 ms/step을 유지했습니다.'
+      },
+      {
+        id: 'S24', engine: '0.1.66', avg: 49.6, max: 84.7, ms: 66.0, adv: 3.21, hit: 77.7, ctx: '67.7K',
+        note: '0.1.66 업그레이드 후 급락기. 재현성 위주 기본값(TailSkip=0, NOWAIT=0, pcie=0.00, 2/192 스왑)으로 4중 병목이 걸렸습니다.'
+      },
+      {
+        id: 'S25', engine: '0.1.66', avg: 43.5, max: 72.2, ms: 72.3, adv: 3.12, hit: 81.9, ctx: '75.0K',
+        note: '--pcie-frac 0.35만 추가했으나 NOWAIT=0과 2/192 과다 스왑(2토큰당 480MB)이 남아 최악의 72.3 ms/step을 기록했습니다.'
+      },
+      {
+        id: 'S26', engine: '0.1.66', avg: 57.8, max: 69.5, ms: 54.3, adv: 3.10, hit: 77.4, ctx: '101.8K',
+        note: '1차 회복: NOWAIT=1 + adapt 4/96 + WDDM_FLOOR=0 적용. 평균 컨텍스트 101.8K 구간에서도 57.8 tok/s로 회복했습니다.'
+      },
+      {
+        id: 'S27', engine: '0.1.66', avg: 48.2, max: 66.6, ms: 68.7, adv: 3.17, hit: 79.3, ctx: '52.9K',
+        note: '일시 하락: STRATA_HOST_CORE=sibling 설정이 GPU 인터럽트(0번 스레드)와 SMT 1번 코어에서 겹쳐 +14.4 ms 지연되었습니다.'
+      },
+      {
+        id: 'S28', engine: '0.1.66', avg: 65.1, max: 96.2, ms: 51.4, adv: 3.25, hit: 82.9, ctx: '75.8K',
+        note: '실전 125요청(mmap): sibling 제거 + TailSkip=7 + EXCHANGE_ROTATE=1 + EXPDEC=1 + SPLIT_ATTN=1. 72.8K~81.7K 구간 92.6~96.2 tok/s.'
+      },
+      {
+        id: 'S29', engine: '0.1.66', avg: 59.1, max: 77.9, ms: 50.3, adv: 2.86, hit: 85.8, ctx: '75.6K',
+        note: 'mmap 폴백(43.47 < 46.84 GiB) + --adapt-async 1 + VERIFY_DEVICE_HITS=0. 장문 17,887토큰 생성 시 46.2 tok/s로 제한됨.'
+      },
+      {
+        id: 'S30', engine: '0.1.66', avg: 82.3, max: 82.3, ms: 25.4, adv: 2.09, hit: 93.5, ctx: '7.2K',
+        note: 'Arena 복귀(52.4 GiB 확보) + --pcie-frac 0.35. 동일 7,225토큰 장문 프롬프트에서 6,995토큰 연속 생성 평균 82.3 tok/s (25.4 ms/step).'
+      },
+      {
+        id: 'S31', engine: '0.1.66', avg: 88.4, max: 88.4, ms: 25.0, adv: 2.21, hit: 93.2, ctx: '7.2K',
+        note: '최종 확정 세팅: Arena(52.7 GiB) + --adapt-async 1(1,376라운드 비동기 스왑) + VERIFY_DEVICE_HITS=0(동적 pcie 0.45). 12,157토큰 생성 88.4 tok/s (25.0 ms/step).'
+      }
+    ];
+
+    const AB_DATA = [
+      { label: '1. Baseline\n(pcie=0.00)', coding: 45.1, korean: 51.4, multi: 48.9 },
+      { label: '2. Cache Only\n(1536 MiB)', coding: 51.3, korean: 46.3, multi: 52.7 },
+      { label: '3. PCIe Only\n(--pcie-frac 0.35)', coding: 54.9, korean: 55.4, multi: 61.5 },
+      { label: '4. Both\n(혼합)', coding: 54.6, korean: 50.8, multi: 55.7 }
+    ];
+
+    let activeSession = 9; // S31
+
+    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    function setupCanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function drawTimeline() {
+      const canvas = document.getElementById('chart-timeline');
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pad = { l: 38, r: 16, t: 18, b: 28 };
+      const cw = w - pad.l - pad.r;
+      const ch = h - pad.t - pad.b;
+
+      const ink = css('--ink'), muted = css('--muted'), line = css('--line');
+      const cAvg = css('--accent'), cMs = css('--accent2'), cMax = css('--ok');
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = '11px system-ui, sans-serif';
+
+      // Grid lines (0 to 120)
+      for (let v = 0; v <= 120; v += 30) {
+        const y = pad.t + ch - (v / 120) * ch;
+        ctx.strokeStyle = line;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = muted;
+        ctx.textAlign = 'right';
+        ctx.fillText(String(v), pad.l - 6, y + 4);
+      }
+
+      const step = cw / SESSIONS.length;
+      const barW = Math.min(26, step * 0.34);
+
+      // Bars for avg & max
+      SESSIONS.forEach((s, i) => {
+        const cx = pad.l + step * (i + 0.5);
+        if (i === activeSession) {
+          ctx.fillStyle = css('--bar-bg');
+          ctx.fillRect(cx - step * 0.44, pad.t, step * 0.88, ch);
+        }
+
+        const hAvg = (s.avg / 120) * ch;
+        const hMax = (s.max / 120) * ch;
+
+        ctx.fillStyle = cMax;
+        ctx.globalAlpha = 0.32;
+        ctx.fillRect(cx - barW / 2, pad.t + ch - hMax, barW, hMax);
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = cAvg;
+        ctx.fillRect(cx - barW / 2, pad.t + ch - hAvg, barW, hAvg);
+
+        ctx.fillStyle = i === activeSession ? ink : muted;
+        ctx.font = i === activeSession ? 'bold 11px system-ui, sans-serif' : '11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.id, cx, h - 8);
+
+        ctx.fillStyle = ink;
+        ctx.font = 'bold 10.5px system-ui, sans-serif';
+        ctx.fillText(s.avg.toFixed(1), cx, pad.t + ch - hAvg - 5);
+      });
+
+      // Line for ms/step
+      ctx.strokeStyle = cMs;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      SESSIONS.forEach((s, i) => {
+        const cx = pad.l + step * (i + 0.5);
+        const y = pad.t + ch - (s.ms / 120) * ch;
+        if (i === 0) ctx.moveTo(cx, y); else ctx.lineTo(cx, y);
+      });
+      ctx.stroke();
+
+      SESSIONS.forEach((s, i) => {
+        const cx = pad.l + step * (i + 0.5);
+        const y = pad.t + ch - (s.ms / 120) * ch;
+        ctx.fillStyle = cMs;
+        ctx.beginPath(); ctx.arc(cx, y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = cMs;
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.ms + 'ms', cx, y - 8);
+      });
+    }
+
+    function drawAB() {
+      const canvas = document.getElementById('chart-ab');
+      const { ctx, w, h } = setupCanvas(canvas);
+      const pad = { l: 38, r: 16, t: 18, b: 36 };
+      const cw = w - pad.l - pad.r;
+      const ch = h - pad.t - pad.b;
+
+      const ink = css('--ink'), muted = css('--muted'), line = css('--line');
+      const colors = [css('--accent'), css('--ok'), css('--accent2')];
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = '11px system-ui, sans-serif';
+
+      for (let v = 0; v <= 70; v += 10) {
+        const y = pad.t + ch - (v / 70) * ch;
+        ctx.strokeStyle = line;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+        ctx.fillStyle = muted;
+        ctx.textAlign = 'right';
+        ctx.fillText(String(v), pad.l - 6, y + 4);
+      }
+
+      const groupW = cw / AB_DATA.length;
+      const bw = Math.min(22, groupW * 0.22);
+
+      AB_DATA.forEach((g, gi) => {
+        const gx = pad.l + groupW * (gi + 0.5);
+        const vals = [g.coding, g.korean, g.multi];
+        vals.forEach((val, vi) => {
+          const x = gx + (vi - 1) * (bw + 4) - bw / 2;
+          const bh = (val / 70) * ch;
+          ctx.fillStyle = colors[vi];
+          ctx.fillRect(x, pad.t + ch - bh, bw, bh);
+          ctx.fillStyle = ink;
+          ctx.font = 'bold 10px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(val.toFixed(1), x + bw / 2, pad.t + ch - bh - 4);
+        });
+
+        const lines = g.label.split('\n');
+        ctx.fillStyle = ink;
+        ctx.font = '11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(lines[0], gx, h - 19);
+        ctx.fillStyle = muted;
+        ctx.font = '10px system-ui, sans-serif';
+        ctx.fillText(lines[1] || '', gx, h - 6);
+      });
+    }
+
+    function renderSessionDetail() {
+      const s = SESSIONS[activeSession];
+      document.querySelectorAll('#session-pills .session-btn').forEach((b, i) => {
+        b.classList.toggle('active', i === activeSession);
+      });
+      document.getElementById('session-metrics').innerHTML = `
+        <div class="metric"><div class="metric-label">평균 / 최대 속도</div><div class="metric-val">${s.avg} / ${s.max} tok/s</div></div>
+        <div class="metric"><div class="metric-label">1스텝 시간</div><div class="metric-val">${s.ms} ms/step</div></div>
+        <div class="metric"><div class="metric-label">스텝당 전진 · 히트율</div><div class="metric-val">${s.adv} tok · ${s.hit}%</div></div>
+        <div class="metric"><div class="metric-label">엔진 · 평균 컨텍스트</div><div class="metric-val">${s.engine} · ${s.ctx}</div></div>
+      `;
+      document.getElementById('session-note').textContent = s.note;
+      drawTimeline();
+    }
+
+    const pills = document.getElementById('session-pills');
+    SESSIONS.forEach((s, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'session-btn';
+      btn.textContent = `${s.id} (${s.avg})`;
+      btn.onclick = () => { activeSession = i; renderSessionDetail(); };
+      pills.appendChild(btn);
+    });
+
+    // Tabs
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById('view-' + tab).classList.add('active');
+        if (tab === 'timeline') drawTimeline();
+        if (tab === 'ab') drawAB();
+      };
+    });
+
+    // Simulator
+    const rngTok = document.getElementById('rng-tok');
+    const rngMs = document.getElementById('rng-ms');
+    function updateSim() {
+      const tok = parseFloat(rngTok.value);
+      const ms = parseFloat(rngMs.value);
+      document.getElementById('val-tok').textContent = tok.toFixed(2) + ' tok/step';
+      document.getElementById('val-ms').textContent = ms.toFixed(1) + ' ms/step';
+      const speed = (tok / ms) * 1000;
+      document.getElementById('sim-speed').textContent = speed.toFixed(1) + ' tok/s';
+    }
+    window.applyPreset = (tok, ms) => {
+      rngTok.value = tok;
+      rngMs.value = ms;
+      updateSim();
+    };
+    rngTok.addEventListener('input', updateSim);
+    rngMs.addEventListener('input', updateSim);
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('view-timeline').classList.contains('active')) drawTimeline();
+      if (document.getElementById('view-ab').classList.contains('active')) drawAB();
+    });
+
+    renderSessionDetail();
+    updateSim();
+  </script>
+</body>
+</html>
