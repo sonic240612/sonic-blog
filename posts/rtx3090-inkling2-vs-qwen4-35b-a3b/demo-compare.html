@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>RTX 3090 4종 비교 탐색기 — Inkling-2-Mini 2종 vs Qwen4-35B-A3B 2종</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --soft: #eef2f8;
+      --ink: #171a22;
+      --muted: #5a6578;
+      --line: rgba(20, 28, 45, 0.12);
+      --c-unbound: #2563eb;
+      --c-dflash2: #059669;
+      --c-qwen4: #7c3aed;
+      --c-qwen4-nvfp4: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c;
+        --panel: #191d27;
+        --soft: #202634;
+        --ink: #ecf0f8;
+        --muted: #9aa5b8;
+        --line: rgba(255, 255, 255, 0.12);
+        --c-unbound: #60a5fa;
+        --c-dflash2: #34d399;
+        --c-qwen4: #a78bfa;
+        --c-qwen4-nvfp4: #fbbf24;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--ink);
+      font: 12.5px/1.5 system-ui, -apple-system, "Malgun Gothic", "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    .title { font-weight: 800; font-size: 13px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line); background: var(--soft); color: var(--muted);
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+    .legend {
+      display: flex; gap: 12px; padding: 7px 14px; background: var(--panel);
+      border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 600; flex-wrap: wrap;
+    }
+    .leg { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; }
+    main { flex: 1; padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .row {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 12.5px; }
+    .row-note { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .bars { display: flex; flex-direction: column; gap: 5px; }
+    .bar-line { display: grid; grid-template-columns: 142px 1fr 78px; align-items: center; gap: 8px; font-size: 11.5px; }
+    .bar-lbl { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track { height: 11px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">RTX 3090 (sm_86 · 245W) 4종 모델 성능 탐색기</div>
+    <div class="tabs">
+      <button class="tab active" data-view="decode">Decode &amp; 실추론 (tok/s)</button>
+      <button class="tab" data-view="prefill">Prefill (tok/s)</button>
+      <button class="tab" data-view="resource">VRAM / RAM / 비전</button>
+    </div>
+  </header>
+  <div class="legend">
+    <span class="leg"><span class="dot" style="background:var(--c-unbound)"></span>Inkling-2 Unbound v3.1 (DSpark)</span>
+    <span class="leg"><span class="dot" style="background:var(--c-dflash2)"></span>Inkling-2 Uncensored (DFlash 2)</span>
+    <span class="leg"><span class="dot" style="background:var(--c-qwen4)"></span>Qwen4-35B-A3B UD-IQ4_XS</span>
+    <span class="leg"><span class="dot" style="background:var(--c-qwen4-nvfp4)"></span>Qwen4-35B-A3B Uncensored NVFP4 (MTP+비전)</span>
+  </div>
+  <main id="content"></main>
+  <script>
+    const DATA = {
+      decode: [
+        { name: "대화 (basalt-bench conv)", note: "드래프터 수락률: DFlash2 68.9% · Qwen4-NVFP4 MTP 68.4% · Unbound 57.6%", max: 220,
+          items: [
+            ["Unbound v3.1", 81.8, "var(--c-unbound)", "81.8 t/s"],
+            ["Uncensored DFlash2", 93.6, "var(--c-dflash2)", "93.6 t/s"],
+            ["Qwen4 IQ4_XS", 77.0, "var(--c-qwen4)", "77.0 t/s"],
+            ["Qwen4 NVFP4", 163.2, "var(--c-qwen4-nvfp4)", "163.2 t/s"]
+          ] },
+        { name: "구조화 출력 (basalt-bench struct)", note: "Qwen4-NVFP4는 --spec 0 평문만으로도 128.8 t/s, MTP 켠 기준 209.6 t/s", max: 220,
+          items: [
+            ["Unbound v3.1", 173.0, "var(--c-unbound)", "173.0 t/s"],
+            ["Uncensored DFlash2", 167.9, "var(--c-dflash2)", "167.9 t/s"],
+            ["Qwen4 IQ4_XS", 76.2, "var(--c-qwen4)", "76.2 t/s"],
+            ["Qwen4 NVFP4", 209.6, "var(--c-qwen4-nvfp4)", "209.6 t/s"]
+          ] },
+        { name: "단문 한국어 (실추론 API 2회 평균)", note: "Qwen4-NVFP4 TTFT 0.18s(r2 0.08s), 수락률 71.5%", max: 220,
+          items: [
+            ["Unbound v3.1", 72.1, "var(--c-unbound)", "72.1 t/s"],
+            ["Uncensored DFlash2", 76.3, "var(--c-dflash2)", "76.3 t/s"],
+            ["Qwen4 IQ4_XS", 83.1, "var(--c-qwen4)", "83.1 t/s"],
+            ["Qwen4 NVFP4", 169.8, "var(--c-qwen4-nvfp4)", "169.8 t/s"]
+          ] },
+        { name: "단문 코드 Python asyncio (API 평균)", note: "Qwen4-NVFP4 MTP 74% (dl 2.3) vs DFlash 2 83% (dl 3.2)", max: 220,
+          items: [
+            ["Unbound v3.1", 93.9, "var(--c-unbound)", "93.9 t/s"],
+            ["Uncensored DFlash2", 105.0, "var(--c-dflash2)", "105.0 t/s"],
+            ["Qwen4 IQ4_XS", 82.3, "var(--c-qwen4)", "82.3 t/s"],
+            ["Qwen4 NVFP4", 182.6, "var(--c-qwen4-nvfp4)", "182.6 t/s"]
+          ] },
+        { name: "64K 장문 니들 회수 후 Decode", note: "Qwen4-NVFP4·Inkling 2종은 보안 문구 1회 3/3 회수 (IQ4_XS는 중립 문구 기준)", max: 220,
+          items: [
+            ["Unbound v3.1", 105.2, "var(--c-unbound)", "105.2 t/s"],
+            ["Uncensored DFlash2", 96.0, "var(--c-dflash2)", "96.0 t/s"],
+            ["Qwen4 IQ4_XS", 106.6, "var(--c-qwen4)", "106.6 t/s"],
+            ["Qwen4 NVFP4", 189.0, "var(--c-qwen4-nvfp4)", "189.0 t/s"]
+          ] }
+      ],
+      prefill: [
+        { name: "16K 순수 프리필 (pp16384)", note: "Qwen4 2종 모두 prefill-cpu-share=0.45 적용", max: 4000,
+          items: [
+            ["Unbound v3.1", 2301, "var(--c-unbound)", "2,301 t/s"],
+            ["Uncensored DFlash2", 2061, "var(--c-dflash2)", "2,061 t/s"],
+            ["Qwen4 IQ4_XS", 2551, "var(--c-qwen4)", "2,551 t/s"],
+            ["Qwen4 NVFP4", 3687, "var(--c-qwen4-nvfp4)", "3,687 t/s"]
+          ] },
+        { name: "32K 순수 프리필 (pp32768)", note: "클린 mmq 재빌드·35K/66K 니들 3/3 무결성 검증 완료 기준", max: 4000,
+          items: [
+            ["Unbound v3.1", 2210, "var(--c-unbound)", "2,210 t/s"],
+            ["Uncensored DFlash2", 1981, "var(--c-dflash2)", "1,981 t/s"],
+            ["Qwen4 IQ4_XS", 2567, "var(--c-qwen4)", "2,567 t/s"],
+            ["Qwen4 NVFP4", 3819, "var(--c-qwen4-nvfp4)", "3,819 t/s"]
+          ] },
+        { name: "64K 순수 프리필 (pp65536)", note: "긴 문맥에서도 Qwen4 2종은 감속 없이 선형 유지", max: 4000,
+          items: [
+            ["Unbound v3.1", 2035, "var(--c-unbound)", "2,035 t/s"],
+            ["Uncensored DFlash2", 1844, "var(--c-dflash2)", "1,844 t/s"],
+            ["Qwen4 IQ4_XS", 2560, "var(--c-qwen4)", "2,560 t/s"],
+            ["Qwen4 NVFP4", 3784, "var(--c-qwen4-nvfp4)", "3,784 t/s"]
+          ] },
+        { name: "128K 순수 프리필 (pp131072)", note: "Qwen4 2종은 ctx=140000 (133,205 tok) 기준 측정", max: 4000,
+          items: [
+            ["Unbound v3.1", 1812, "var(--c-unbound)", "1,812 t/s"],
+            ["Uncensored DFlash2", 1635, "var(--c-dflash2)", "1,635 t/s"],
+            ["Qwen4 IQ4_XS", 2640, "var(--c-qwen4)", "2,640 t/s"],
+            ["Qwen4 NVFP4", 3641, "var(--c-qwen4-nvfp4)", "3,641 t/s"]
+          ] }
+      ],
+      resource: [
+        { name: "실측 피크 VRAM (GiB / 24 GiB)", note: "4종 모두 전문가 100% GPU 상주 (스필 0%)", max: 24,
+          items: [
+            ["Unbound v3.1", 19.07, "var(--c-unbound)", "19.07 GiB"],
+            ["Uncensored DFlash2", 19.06, "var(--c-dflash2)", "19.06 GiB"],
+            ["Qwen4 IQ4_XS", 21.57, "var(--c-qwen4)", "21.57 GiB"],
+            ["Qwen4 NVFP4", 21.65, "var(--c-qwen4-nvfp4)", "21.65 GiB"]
+          ] },
+        { name: "프로세스 시스템 RAM WorkingSet (GiB)", note: "IQ4_XS는 ~12 GiB PLE SSD Direct 별도 · NVFP4는 21.5~21.8 GiB", max: 24,
+          items: [
+            ["Unbound v3.1", 4.0, "var(--c-unbound)", "4.0 GiB"],
+            ["Uncensored DFlash2", 4.5, "var(--c-dflash2)", "4.5 GiB"],
+            ["Qwen4 IQ4_XS", 19.5, "var(--c-qwen4)", "19.5 GiB"],
+            ["Qwen4 NVFP4", 21.8, "var(--c-qwen4-nvfp4)", "21.8 GiB"]
+          ] },
+        { name: "비전 1024² TTFT (초 ↓) · 디코드 (t/s)", note: "Qwen4-NVFP4는 196.1 t/s · IQ4_XS는 텍스트 전용", max: 1.2,
+          items: [
+            ["Unbound v3.1", 0.86, "var(--c-unbound)", "0.86 s"],
+            ["Uncensored DFlash2", 0.88, "var(--c-dflash2)", "0.88 s"],
+            ["Qwen4 NVFP4", 0.83, "var(--c-qwen4-nvfp4)", "0.83 s"]
+          ] },
+        { name: "고해상도 비전 3072² TTFT (초 ↓) · 디코드 (t/s)", note: "Qwen4-NVFP4 4,133 tok · 194.8 t/s vs Inkling-2 5,979 tok", max: 6.5,
+          items: [
+            ["Unbound v3.1", 5.40, "var(--c-unbound)", "5.40 s"],
+            ["Uncensored DFlash2", 5.63, "var(--c-dflash2)", "5.63 s"],
+            ["Qwen4 NVFP4", 2.55, "var(--c-qwen4-nvfp4)", "2.55 s"]
+          ] }
+      ]
+    };
+    const root = document.getElementById("content");
+    function render(key) {
+      root.innerHTML = DATA[key].map(g => `
+        <div class="row">
+          <div class="row-head"><span>${g.name}</span><span class="row-note">${g.note}</span></div>
+          <div class="bars">${g.items.map(([lbl, val, col, txt]) => `
+            <div class="bar-line">
+              <span class="bar-lbl">${lbl}</span>
+              <div class="track"><div class="fill" style="width:${Math.min(100, val/g.max*100).toFixed(1)}%;background:${col}"></div></div>
+              <span class="bar-val">${txt}</span>
+            </div>`).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+    document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      render(btn.dataset.view);
+    }));
+    render("decode");
+  </script>
+</body>
+</html>
