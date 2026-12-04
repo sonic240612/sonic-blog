@@ -1,4 +1,6 @@
 [
+  "basalt-sm86-opt-vs-strata/index.md",
+  "basalt-vs-strata-qwen38/index.md",
   "pi-vision-guard/index.md",
   "strata-qwen38-benchmark/index.md",
   "strata-speed-tuning/index.md",

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Basalt sm_86 커널 최적화 후 vs Strata — Qwen3.8-Flash-Next IQ3_S</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --soft: #eef2f8;
+      --ink: #171a22;
+      --muted: #5a6578;
+      --line: rgba(20, 28, 45, 0.12);
+      --basalt-old: #94a3b8;
+      --basalt: #0d9488;
+      --strata: #3f5fa8;
+      --pill-bg: rgba(13, 148, 136, 0.14);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c;
+        --panel: #191d27;
+        --soft: #202634;
+        --ink: #ecf0f8;
+        --muted: #9aa5b8;
+        --line: rgba(255, 255, 255, 0.12);
+        --basalt-old: #64748b;
+        --basalt: #2dd4bf;
+        --strata: #7aa2ff;
+        --pill-bg: rgba(45, 212, 191, 0.16);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font: 12.5px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+    }
+    .title {
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--basalt);
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      padding: 5px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--basalt); color: var(--basalt); }
+    button.active {
+      background: var(--basalt);
+      color: #fff;
+      border-color: var(--basalt);
+    }
+    @media (prefers-color-scheme: dark) {
+      button.active { color: #0e121a; }
+    }
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .view { display: none; flex-direction: column; gap: 10px; }
+    .view.active { display: flex; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-weight: 700; font-size: 12.5px; }
+    .legend { display: flex; gap: 12px; font-size: 11px; color: var(--muted); align-items: center; flex-wrap: wrap; }
+    .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; margin-right: 4px; }
+    .chart-wrap { position: relative; width: 100%; height: 220px; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .note { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed var(--line); font-size: 12px; }
+    .kv:last-child { border-bottom: none; }
+    .kv b { font-variant-numeric: tabular-nums; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+    th { color: var(--muted); font-weight: 600; background: var(--soft); }
+    .num { text-align: right; }
+    .tag-b { color: var(--basalt); font-weight: 700; }
+    .tag-s { color: var(--strata); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span>Basalt 최적화 후 vs Strata 풀 아레나</span>
+      <span class="pill">RTX 3090 24GB (sm_86) · 동일 TailSkip=7 / Adapt 4-96</span>
+    </div>
+    <div class="tabs">
+      <button class="active" data-tab="opt">Basalt 최적화 전/후</button>
+      <button data-tab="h2h">Basalt vs Strata 정면 비교</button>
+      <button data-tab="cycles">메모리 · R1~R4 상세</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-opt" class="view active">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Basalt 0.6.2 (sm_86) 커널 + 설정 최적화 전후 디코드 비교 (tok/s)</div>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--basalt-old)"></i>최적화 전 (비손실·dense_tc 미적용)</span>
+            <span><i class="dot" style="background:var(--basalt)"></i>최적화 후 (dense_tc+hc8_gr+34G+TailSkip7)</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-before-after"></canvas></div>
+      </div>
+      <div class="card note">
+        <b>최적화 포인트:</b>
+        <code>dense_tc.cu</code>에 <code>__CUDA_ARCH__ &gt;= 800</code>(<code>mma.sync</code> + <code>cp.async</code>)을 열어 <code>GDN qkv+z</code> 폴백 경고를 0건으로 없애고, <code>hc8_gr.cu</code> 벡터화/병합 로드와 <code>resident-budget-gib: 34</code>, <code>pool-workers: 10</code>, <code>adapt 4/96/0.70</code>, <code>route-tail-skip: 7</code>을 적용한 결과 단문 코드 <b>102.5 → 129.5 tok/s (+26%)</b>, Thinking ON <b>95.9 → 124.1 tok/s (+29%)</b>, 115K 디코드 <b>78.6 → 93.8 tok/s (+19%)</b>로 도약했습니다.
+      </div>
+    </section>
+
+    <section id="tab-h2h" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">디코드 속도 비교 (tok/s · 높을수록 우수)</div>
+            <div class="legend">
+              <span><i class="dot" style="background:var(--basalt)"></i>Basalt (최적화 후)</span>
+              <span><i class="dot" style="background:var(--strata)"></i>Strata (풀 아레나)</span>
+            </div>
+          </div>
+          <div class="chart-wrap" style="height:200px"><canvas id="chart-h2h-dec"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">순수 프리필 속도 비교 (tok/s · 높을수록 우수)</div>
+          </div>
+          <div class="chart-wrap" style="height:200px"><canvas id="chart-h2h-pp"></canvas></div>
+        </div>
+      </div>
+      <div class="card note">
+        <b>정면 대결 요약:</b>
+        단문 코드(<b>124.2~134.8</b> vs 107.6~121.4 tok/s), Thinking ON(<b>124.1</b> vs 106.2 tok/s), 32K 디코드(<b>97.4</b> vs 85.1 tok/s), 64K·115K 프리필(<b>2,604 / 2,642</b> vs 2,422 / 2,391 tok/s)에서 Basalt가 역전했습니다. Strata는 단문 한국어(97~109 vs 93~101)와 115K 장문 디코드(110.0 vs 93.8)에서 소폭 앞섰습니다.
+      </div>
+    </section>
+
+    <section id="tab-cycles" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px">메모리 여유 및 스텝 시간 비교</div>
+          <div class="kv"><span>Basalt 기동 후 물리 여유 RAM</span><b class="tag-b">11.92 ~ 12.09 GiB 여유</b></div>
+          <div class="kv"><span>Basalt 가중치 적재 (GPU + RAM)</span><b class="tag-b">20.5 + 30.8 = 51.3 GiB</b></div>
+          <div class="kv"><span>Strata 기동 후 물리 여유 RAM</span><b class="tag-s">1.75 ~ 1.77 GiB (아슬아슬)</b></div>
+          <div class="kv"><span>Strata 가중치 적재 (VRAM + Arena)</span><b class="tag-s">14.02 + 46.84 GiB</b></div>
+          <div class="kv"><span>115K 디코드 스텝당 시간 (Basalt vs Strata)</span><b>23.01 ms/step vs 24.99 ms/step</b></div>
+          <div class="kv"><span>GPU 평균 전력 / 최대 온도</span><b>231.6~240.1 W / 73~74 °C</b></div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:6px">4사이클 교차 실측 (R1 → R4)</div>
+          <table>
+            <thead>
+              <tr><th>사이클</th><th>엔진</th><th class="num">한글 t/s</th><th class="num">코드 t/s</th><th class="num">64K PP</th><th class="num">64K Dec</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>R1</td><td class="tag-b">Basalt</td><td class="num">94.2 / 100.8</td><td class="num">124.2 / 118.6*</td><td class="num">2,604</td><td class="num">100.2</td></tr>
+              <tr><td>R2</td><td class="tag-s">Strata</td><td class="num">97.0 / 108.7</td><td class="num">107.6 / 121.4</td><td class="num">2,422</td><td class="num">111.4</td></tr>
+              <tr><td>R3</td><td class="tag-b">Basalt</td><td class="num">92.5</td><td class="num">134.8</td><td class="num">2,550</td><td class="num">100.5</td></tr>
+              <tr><td>R4</td><td class="tag-s">Strata</td><td class="num">98.1</td><td class="num">111.1</td><td class="num">2,402</td><td class="num">90.2</td></tr>
+            </tbody>
+          </table>
+          <div class="note" style="margin-top:6px">* R1 <code>short_code_2</code>는 63토큰에서 조기 <code>stop</code> 종료.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+    function drawGroupedBars(canvasId, labels, series, unit, maxVal) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const w = rect.width, h = rect.height;
+      const pad = { top: 20, right: 14, bottom: 32, left: 42 };
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+
+      const ink = css('--ink'), muted = css('--muted'), line = css('--line');
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = '11px system-ui, sans-serif';
+
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const val = (maxVal / steps) * i;
+        const y = pad.top + ch - (val / maxVal) * ch;
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+        ctx.fillStyle = muted;
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.round(val), pad.left - 6, y + 3.5);
+      }
+
+      const groupW = cw / labels.length;
+      const nSer = series.length;
+      const barW = Math.min(28, (groupW * 0.68) / nSer);
+      const gap = 5;
+
+      labels.forEach((lbl, gi) => {
+        const cx = pad.left + groupW * gi + groupW / 2;
+        const totalW = nSer * barW + (nSer - 1) * gap;
+        series.forEach((s, si) => {
+          const v = s.data[gi];
+          if (v == null) return;
+          const x = cx - totalW / 2 + si * (barW + gap);
+          const bh = (v / maxVal) * ch;
+          const y = pad.top + ch - bh;
+          ctx.fillStyle = css(s.colorVar);
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(x, y, barW, bh, [4, 4, 0, 0]) : ctx.rect(x, y, barW, bh);
+          ctx.fill();
+
+          ctx.fillStyle = ink;
+          ctx.textAlign = 'center';
+          ctx.font = '600 10px system-ui, sans-serif';
+          ctx.fillText(v % 1 === 0 ? String(v) : v.toFixed(1), x + barW / 2, y - 4);
+        });
+        ctx.fillStyle = muted;
+        ctx.font = '11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, cx, h - 10);
+      });
+
+      ctx.fillStyle = muted;
+      ctx.textAlign = 'left';
+      ctx.font = '10px system-ui, sans-serif';
+      ctx.fillText(unit, 6, 12);
+    }
+
+    function renderAll() {
+      drawGroupedBars(
+        'chart-before-after',
+        ['단문 한국어', '단문 코드', 'Think ON', '32K 장문', '64K 장문', '115K 장문', '115K 재사용'],
+        [
+          { colorVar: '--basalt-old', data: [86.5, 102.5, 95.9, 82.4, 89.2, 78.6, 63.7] },
+          { colorVar: '--basalt', data: [95.8, 129.5, 124.1, 97.4, 100.4, 93.8, 84.1] },
+        ],
+        'tok/s',
+        145
+      );
+
+      drawGroupedBars(
+        'chart-h2h-dec',
+        ['한국어', '코드', 'Think', '32K', '64K', '115K', '3072²'],
+        [
+          { colorVar: '--basalt', data: [95.8, 129.5, 124.1, 97.4, 100.4, 93.8, 129.8] },
+          { colorVar: '--strata', data: [101.3, 113.4, 106.2, 85.1, 100.8, 110.0, 116.0] },
+        ],
+        'tok/s',
+        145
+      );
+
+      drawGroupedBars(
+        'chart-h2h-pp',
+        ['32K 신규', '64K 신규', '115K 신규', '1024² 비전', '3072² 비전'],
+        [
+          { colorVar: '--basalt', data: [2028, 2577, 2642, 684, 1454] },
+          { colorVar: '--strata', data: [2428, 2412, 2391, 637, 646] },
+        ],
+        'tok/s',
+        2900
+      );
+    }
+
+    document.querySelectorAll('.tabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        requestAnimationFrame(renderAll);
+      });
+    });
+
+    window.addEventListener('resize', renderAll);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(renderAll, 30));
+    renderAll();
+  </script>
+</body>
+</html>
