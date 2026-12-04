@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="he-title">
-  <title id="he-title">HotEdges — macOS Hot Corners and Hot Edges utility</title>
+  <title id="he-title">HotEdges — Hot Corners and Hot Edges utility for macOS &amp; Windows</title>
   <defs>
     <!-- Squircle Background Gradient -->
     <linearGradient id="he-bg" x1="64" y1="126" x2="64" y2="2" gradientUnits="userSpaceOnUse">

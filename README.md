@@ -26,7 +26,7 @@
 | 어디가?(WhereTo?) | 랜덤 장소 추천 서비스 | [바로가기](https://github.com/sonic240612/whereto) | [바로가기](https://whereto-swart.vercel.app) |
 | PixelCircle | 픽셀 아트용 정밀 픽셀 원형 생성기 | [바로가기](https://github.com/sonic240612/pixel-circle) | [바로가기](https://pixel-circle.vercel.app) |
 | ClipView | 웹 영상 크롭 & 멀티 PiP 뷰어 Chrome 확장 프로그램 | [바로가기](https://github.com/sonic240612/ClipView) | - |
-| HotEdges | 화면 4개 꼭짓점과 4개 모서리를 함께 쓰는 macOS 핫 엣지 메뉴바 앱 | [바로가기](https://github.com/sonic240612/HotEdges) | - |
+| HotEdges | 화면 4개 꼭짓점과 4개 모서리를 함께 쓰는 macOS·Windows 핫 엣지 유틸리티 | [바로가기](https://github.com/sonic240612/HotEdges) | - |
 
 ## Lab
 
