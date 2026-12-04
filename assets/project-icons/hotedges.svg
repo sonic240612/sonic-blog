@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="he-title">
+  <title id="he-title">HotEdges — macOS Hot Corners and Hot Edges utility</title>
+  <defs>
+    <!-- Squircle Background Gradient -->
+    <linearGradient id="he-bg" x1="64" y1="126" x2="64" y2="2" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#141c3b"/>
+      <stop offset=".55" stop-color="#213061"/>
+      <stop offset="1" stop-color="#2b4785"/>
+    </linearGradient>
+
+    <!-- Subtle Radial Teal Glow Near Top Center -->
+    <radialGradient id="he-glow" cx="64" cy="37" r="51" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#33d9b8" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#33d9b8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Squircle Rim Highlight -->
+    <linearGradient id="he-rim" x1="64" y1="2" x2="64" y2="126" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".75"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".28"/>
+    </linearGradient>
+
+    <!-- Glow Filter for Edges & Cursor -->
+    <filter id="he-mint-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="2.2" flood-color="#38ebb5" flood-opacity=".65"/>
+    </filter>
+    <filter id="he-corner-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="0" stdDeviation="1.8" flood-color="#6bb8ff" flood-opacity=".55"/>
+    </filter>
+    <filter id="he-cursor-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity=".45"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle Base -->
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#he-bg)"/>
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#he-glow)"/>
+
+  <!-- Inner Screen Frame -->
+  <rect x="20" y="31" width="88" height="69" rx="7.5" fill="#0f172e" fill-opacity=".88" stroke="#ffffff" stroke-opacity=".14" stroke-width="1"/>
+
+  <!-- Four Corner L-Brackets (Sky Blue) -->
+  <g fill="none" stroke="#6bb8ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#he-corner-glow)">
+    <path d="M24 44.5 V34.5 H34"/>
+    <path d="M94 34.5 H104 V44.5"/>
+    <path d="M24 86.5 V96.5 H34"/>
+    <path d="M94 96.5 H104 V86.5"/>
+  </g>
+
+  <!-- Four Active Edge Bars (Mint/Teal) -->
+  <g filter="url(#he-mint-glow)">
+    <!-- Top Edge (highlighted active) -->
+    <rect x="48" y="33" width="32" height="3" rx="1.5" fill="#73fad6"/>
+    <!-- Bottom Edge -->
+    <rect x="48" y="95" width="32" height="3" rx="1.5" fill="#38ebb5"/>
+    <!-- Left Edge -->
+    <rect x="22.5" y="54.5" width="3" height="22" rx="1.5" fill="#38ebb5"/>
+    <!-- Right Edge -->
+    <rect x="102.5" y="54.5" width="3" height="22" rx="1.5" fill="#38ebb5"/>
+  </g>
+
+  <!-- Crisp macOS Arrow Cursor Pointing at Top Edge -->
+  <path
+    d="M65.2 36.6 V72.4 L73.6 64.3 L79.6 77.2 L85.1 74.5 L79.0 61.6 L90.5 61.3 Z"
+    fill="#ffffff"
+    stroke="#141c38"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+    filter="url(#he-cursor-shadow)"
+  />
+
+  <!-- Squircle Rim Highlight -->
+  <rect x="2.75" y="2.75" width="122.5" height="122.5" rx="28.25" fill="none" stroke="url(#he-rim)" stroke-width="1.5"/>
+</svg>

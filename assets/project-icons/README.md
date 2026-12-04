@@ -25,5 +25,6 @@ Liquid Glass 카드 전용 SVG 아이콘입니다. Animated·Simple 디자인에
 | `pi-telegram.svg` | 텔레그램 종이비행기와 pi(π) 에이전트 브리지 |
 | `pi-compact-model.svg` | 컨텍스트 압축과 듀얼 모델 요약 라우팅 |
 | `clipview.svg` | 웹 영상 크롭 프레임과 다중 PiP 뷰어 |
+| `hotedges.svg` | macOS 화면 꼭짓점·모서리 활성 영역과 커서 |
 
 새 아이콘은 128×128 viewBox의 벡터로 제작했습니다. 외부 폰트·이미지·스크립트에 의존하지 않으며, 각 파일을 독립적으로 사용할 수 있습니다. 색상과 카드 연결은 `index.html`의 `artwork` 설정에서 관리합니다.
