@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Basalt 0.7.0 vs Strata 0.2.28 — 5종 모델 실측 비교 그래프</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: #ffffff;
+      --soft: #eef2f8;
+      --ink: #171a22;
+      --muted: #5a6578;
+      --line: rgba(20, 28, 45, 0.12);
+      --c-basalt: #2563eb;
+      --c-basalt-ab: #4f46e5;
+      --c-strata: #0284c7;
+      --c-strata-ab: #0d9488;
+      --c-qwen4: #059669;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c;
+        --panel: #191d27;
+        --soft: #202634;
+        --ink: #ecf0f8;
+        --muted: #9aa5b8;
+        --line: rgba(255, 255, 255, 0.12);
+        --c-basalt: #60a5fa;
+        --c-basalt-ab: #818cf8;
+        --c-strata: #38bdf8;
+        --c-strata-ab: #2dd4bf;
+        --c-qwen4: #34d399;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg); color: var(--ink);
+      font: 12.5px/1.5 system-ui, -apple-system, "Malgun Gothic", "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    .title { font-weight: 800; font-size: 13px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line); background: var(--soft); color: var(--muted);
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+    .legend {
+      display: flex; gap: 12px; padding: 7px 14px; background: var(--panel);
+      border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 600; flex-wrap: wrap;
+    }
+    .leg { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+    main { flex: 1; padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .row {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 12.5px; }
+    .row-note { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .bars { display: flex; flex-direction: column; gap: 5px; }
+    .bar-line { display: grid; grid-template-columns: 162px 1fr 94px; align-items: center; gap: 8px; font-size: 11.5px; }
+    .bar-lbl { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track { height: 11px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar-val.is-best { color: var(--c-qwen4); }
+    @media (max-width: 540px) {
+      .bar-line { grid-template-columns: 120px 1fr 78px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">RTX 3090 (sm_86 · 245W) Basalt 0.7.0 vs Strata 0.2.28 — 5종 모델 그래프</div>
+    <div class="tabs">
+      <button class="tab active" data-view="decode">Decode 속도 (tok/s ↑)</button>
+      <button class="tab" data-view="prefill">장문 Prefill · TTFT</button>
+      <button class="tab" data-view="resource">비전 · VRAM · 여유 RAM</button>
+    </div>
+  </header>
+  <div class="legend">
+    <span class="leg"><span class="dot" style="background:var(--c-basalt)"></span>Basalt Qwen3.8-FN</span>
+    <span class="leg"><span class="dot" style="background:var(--c-basalt-ab)"></span>Basalt Abliterated*</span>
+    <span class="leg"><span class="dot" style="background:var(--c-strata)"></span>Strata Qwen3.8 IQ3_S</span>
+    <span class="leg"><span class="dot" style="background:var(--c-strata-ab)"></span>Strata Qwen3.8 Abliterated</span>
+    <span class="leg"><span class="dot" style="background:var(--c-qwen4)"></span>Strata Qwen4 Heretic Q5_K_M</span>
+  </div>
+  <main id="content"></main>
+  <script>
+    const DATA = {
+      decode: [
+        { name: "단문 한국어 Decode (2회 평균 · ↑ 높을수록 우수)", note: "TTFT: Qwen4 0.23s vs Basalt 0.47~0.59s · Strata Qwen3.8 0.55~0.61s", max: 165,
+          items: [
+            ["Basalt Qwen3.8-FN", 96.1, "var(--c-basalt)", "96.1 t/s"],
+            ["Basalt Abliterated*", 93.5, "var(--c-basalt-ab)", "93.5 t/s"],
+            ["Strata Qwen3.8", 107.3, "var(--c-strata)", "107.3 t/s"],
+            ["Strata Abliterated", 98.1, "var(--c-strata-ab)", "98.1 t/s"],
+            ["Strata Qwen4 Q5_K_M", 139.3, "var(--c-qwen4)", "139.3 t/s", true],
+          ] },
+        { name: "단문 코드 Python asyncio Decode (2회 평균 · ↑ 높을수록 우수)", note: "TTFT: Qwen4 0.22s vs Strata Qwen3.8 0.44~0.53s · Basalt 0.51~0.54s", max: 165,
+          items: [
+            ["Basalt Qwen3.8-FN", 130.2, "var(--c-basalt)", "130.2 t/s"],
+            ["Basalt Abliterated*", 124.4, "var(--c-basalt-ab)", "124.4 t/s"],
+            ["Strata Qwen3.8", 122.5, "var(--c-strata)", "122.5 t/s"],
+            ["Strata Abliterated", 123.2, "var(--c-strata-ab)", "123.2 t/s"],
+            ["Strata Qwen4 Q5_K_M", 137.2, "var(--c-qwen4)", "137.2 t/s", true],
+          ] },
+        { name: "Thinking High 추론 모드 Decode (전 모델 정답 ✓ · ↑ 높을수록 우수)", note: "TTFT: Qwen4 0.25s · Basalt 0.64~0.67s · Strata Qwen3.8 0.95~0.96s", max: 165,
+          items: [
+            ["Basalt Qwen3.8-FN", 107.3, "var(--c-basalt)", "107.3 t/s"],
+            ["Basalt Abliterated*", 110.0, "var(--c-basalt-ab)", "110.0 t/s"],
+            ["Strata Qwen3.8", 108.7, "var(--c-strata)", "108.7 t/s"],
+            ["Strata Abliterated", 101.9, "var(--c-strata-ab)", "101.9 t/s"],
+            ["Strata Qwen4 Q5_K_M", 144.6, "var(--c-qwen4)", "144.6 t/s", true],
+          ] },
+        { name: "51K · 90K 장문 컨텍스트 Decode (Needle ✓ · ↑ 높을수록 우수)", note: "90K 구간 + 51K 구간: Qwen4 154.0 / 152.1 tok/s, 재사용 턴 Qwen4 142.4 tok/s", max: 165,
+          items: [
+            ["Basalt Qwen3.8 (90K)", 95.2, "var(--c-basalt)", "95.2 t/s"],
+            ["Basalt Abliterated (90K)", 89.5, "var(--c-basalt-ab)", "89.5 t/s"],
+            ["Strata Qwen3.8 (90K)", 97.7, "var(--c-strata)", "97.7 t/s"],
+            ["Strata Abliterated (90K)", 86.7, "var(--c-strata-ab)", "86.7 t/s"],
+            ["Strata Qwen4 (90K)", 152.1, "var(--c-qwen4)", "152.1 t/s", true],
+          ] },
+      ],
+      prefill: [
+        { name: "51K 순수 프리필 속도 (cache_n=0 · ↑ 높을수록 우수)", note: "입력 ~50.9~52.3K tok · Qwen4는 12.99초 만에 완료", max: 4200,
+          items: [
+            ["Basalt Qwen3.8-FN", 2616, "var(--c-basalt)", "2,616 t/s"],
+            ["Basalt Abliterated*", 2571, "var(--c-basalt-ab)", "2,571 t/s"],
+            ["Strata Qwen3.8", 2359, "var(--c-strata)", "2,359 t/s"],
+            ["Strata Abliterated", 2360, "var(--c-strata-ab)", "2,360 t/s"],
+            ["Strata Qwen4 Q5_K_M", 3962, "var(--c-qwen4)", "3,962 t/s", true],
+          ] },
+        { name: "90K 순수 프리필 속도 (cache_n=0 · ↑ 높을수록 우수)", note: "동일 Qwen3.8 기준 Basalt(+13%)가 Strata보다 3.7~4.1초 빠름", max: 4200,
+          items: [
+            ["Basalt Qwen3.8-FN", 2741, "var(--c-basalt)", "2,741 t/s"],
+            ["Basalt Abliterated*", 2736, "var(--c-basalt-ab)", "2,736 t/s"],
+            ["Strata Qwen3.8", 2418, "var(--c-strata)", "2,418 t/s"],
+            ["Strata Abliterated", 2423, "var(--c-strata-ab)", "2,423 t/s"],
+            ["Strata Qwen4 Q5_K_M", 3748, "var(--c-qwen4)", "3,748 t/s", true],
+          ] },
+        { name: "90K 첫 토큰 대기 TTFT (↓ 짧을수록 우수)", note: "캐시 재사용 후속 턴 TTFT: Qwen4 0.26s · Basalt 0.45~0.52s · Strata Qwen3.8 0.46~0.49s", max: 40,
+          items: [
+            ["Basalt Qwen3.8-FN", 33.33, "var(--c-basalt)", "33.33 s"],
+            ["Basalt Abliterated*", 33.74, "var(--c-basalt-ab)", "33.74 s"],
+            ["Strata Qwen3.8", 37.14, "var(--c-strata)", "37.14 s"],
+            ["Strata Abliterated", 37.48, "var(--c-strata-ab)", "37.48 s"],
+            ["Strata Qwen4 Q5_K_M", 24.16, "var(--c-qwen4)", "24.16 s", true],
+          ] },
+      ],
+      resource: [
+        { name: "적재 후 시스템 여유 RAM (63.59 GiB 중 · ↑ 많을수록 안정적)", note: "Strata Qwen3.8 풀 아레나는 46.84 GiB 핀 고정으로 2.6~2.8 GiB만 잔여", max: 16,
+          items: [
+            ["Basalt Qwen3.8-FN", 12.43, "var(--c-basalt)", "12.43 GiB"],
+            ["Basalt Abliterated*", 13.07, "var(--c-basalt-ab)", "13.07 GiB", true],
+            ["Strata Qwen3.8", 2.63, "var(--c-strata)", "2.63 GiB"],
+            ["Strata Abliterated", 2.75, "var(--c-strata-ab)", "2.75 GiB"],
+            ["Strata Qwen4 Q5_K_M", 12.82, "var(--c-qwen4)", "12.82 GiB"],
+          ] },
+        { name: "3072² 고해상도 비전 콜드 TTFT (↓ 빠를수록 우수)", note: "Basalt: 4,122 tok 원본 유지 · Strata Qwen3.8: 1,050 tok 축소 · Qwen4: 326 tok 인엔진", max: 4.5,
+          items: [
+            ["Basalt Qwen3.8-FN", 3.26, "var(--c-basalt)", "3.26 s (4,122t)"],
+            ["Basalt Abliterated*", 3.25, "var(--c-basalt-ab)", "3.25 s (4,122t)"],
+            ["Strata Qwen3.8", 2.07, "var(--c-strata)", "2.07 s (1,050t)"],
+            ["Strata Abliterated", 2.05, "var(--c-strata-ab)", "2.05 s (1,050t)", true],
+            ["Strata Qwen4 Q5_K_M", 3.96, "var(--c-qwen4)", "3.96 s (326t)"],
+          ] },
+        { name: "3072² 비전 웜(캐시/후속 턴) TTFT (↓ 빠를수록 우수)", note: "Strata Qwen3.8은 이미지 프리픽스 재사용 미적용으로 매번 ~1.7s 소요", max: 2.0,
+          items: [
+            ["Basalt Qwen3.8-FN", 0.30, "var(--c-basalt)", "0.30 s", true],
+            ["Basalt Abliterated*", 0.31, "var(--c-basalt-ab)", "0.31 s"],
+            ["Strata Qwen3.8", 1.70, "var(--c-strata)", "1.70 s"],
+            ["Strata Abliterated", 1.73, "var(--c-strata-ab)", "1.73 s"],
+            ["Strata Qwen4 Q5_K_M", 0.36, "var(--c-qwen4)", "0.36 s"],
+          ] },
+        { name: "실측 피크 VRAM (24 GiB 한도 · 온도 72~74 °C)", note: "전 모델 OOM/크래시 0건 · 최대 전력 244.7~247.5 W", max: 24,
+          items: [
+            ["Basalt Qwen3.8-FN", 23.62, "var(--c-basalt)", "23.62 GiB (74°C)"],
+            ["Basalt Abliterated*", 23.61, "var(--c-basalt-ab)", "23.61 GiB (74°C)"],
+            ["Strata Qwen3.8", 22.16, "var(--c-strata)", "22.16 GiB (73°C)"],
+            ["Strata Abliterated", 22.19, "var(--c-strata-ab)", "22.19 GiB (73°C)"],
+            ["Strata Qwen4 Q5_K_M", 22.76, "var(--c-qwen4)", "22.76 GiB (72°C)"],
+          ] },
+      ],
+    };
+
+    const content = document.getElementById("content");
+    function render(view) {
+      content.innerHTML = DATA[view].map(sec => `
+        <section class="row">
+          <div class="row-head">
+            <span>${sec.name}</span>
+            <span class="row-note">${sec.note}</span>
+          </div>
+          <div class="bars">
+            ${sec.items.map(([label, val, color, text, best]) => {
+              const pct = Math.min(100, Math.max(3, (val / sec.max) * 100)).toFixed(1);
+              return `
+                <div class="bar-line">
+                  <span class="bar-lbl" title="${label}">${label}</span>
+                  <div class="track"><div class="fill" style="width:${pct}%; background:${color};"></div></div>
+                  <span class="bar-val${best ? " is-best" : ""}">${text}</span>
+                </div>`;
+            }).join("")}
+          </div>
+        </section>
+      `).join("");
+    }
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.view);
+      });
+    });
+    render("decode");
+  </script>
+</body>
+</html>
