@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Basalt vs Strata 7종 전수 벤치마크 탐색기</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --panel: #ffffff; --soft: #eef2f8; --ink: #171a22; --muted: #5a6578;
+      --line: rgba(20, 28, 45, 0.12);
+      --c-bfn: #0284c7; --c-bab: #0d9488; --c-sfn: #2563eb; --c-sab: #7c3aed;
+      --c-q4h: #d97706; --c-q4s: #059669; --c-q4x: #16a34a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c; --panel: #191d27; --soft: #202634; --ink: #ecf0f8; --muted: #9aa5b8;
+        --line: rgba(255, 255, 255, 0.12);
+        --c-bfn: #38bdf8; --c-bab: #2dd4bf; --c-sfn: #60a5fa; --c-sab: #a78bfa;
+        --c-q4h: #fbbf24; --c-q4s: #34d399; --c-q4x: #4ade80;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; background: var(--bg); color: var(--ink);
+      font: 12.5px/1.5 system-ui, -apple-system, "Malgun Gothic", "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    .title { font-weight: 800; font-size: 13px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line); background: var(--soft); color: var(--muted);
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+    .legend {
+      display: flex; gap: 11px; padding: 7px 14px; background: var(--panel);
+      border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 600; flex-wrap: wrap;
+    }
+    .leg { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+    main { flex: 1; padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .row {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 12.5px; }
+    .row-note { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .bars { display: flex; flex-direction: column; gap: 4.5px; }
+    .bar-line { display: grid; grid-template-columns: 165px 1fr 94px; align-items: center; gap: 8px; font-size: 11.5px; }
+    .bar-lbl { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track { height: 10px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar-val.is-best { color: var(--c-q4s); }
+    @media (max-width: 540px) { .bar-line { grid-template-columns: 118px 1fr 76px; font-size: 11px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">RTX 3090 (sm_86 · CUDA 13.0) Basalt vs Strata 7종 실측 탐색기</div>
+    <div class="tabs">
+      <button class="tab active" data-view="decode">Decode 속도 (tok/s ↑)</button>
+      <button class="tab" data-view="evals">표준 LLM 벤치마크 (% ↑)</button>
+      <button class="tab" data-view="prefill">장문 Prefill · 240K (tok/s ↑)</button>
+      <button class="tab" data-view="resource">VRAM · RAM · 비전</button>
+    </div>
+  </header>
+  <div class="legend">
+    <span class="leg"><span class="dot" style="background:var(--c-bfn)"></span>Basalt Q3.8-FN</span>
+    <span class="leg"><span class="dot" style="background:var(--c-bab)"></span>Basalt Q3.8-Ablit</span>
+    <span class="leg"><span class="dot" style="background:var(--c-sfn)"></span>Strata Q3.8-FN</span>
+    <span class="leg"><span class="dot" style="background:var(--c-sab)"></span>Strata Q3.8-Ablit</span>
+    <span class="leg"><span class="dot" style="background:var(--c-q4h)"></span>Q4 Heretic Q5_K_M</span>
+    <span class="leg"><span class="dot" style="background:var(--c-q4s)"></span>Q4 GSQ IQ3_S</span>
+    <span class="leg"><span class="dot" style="background:var(--c-q4x)"></span>Q4 GSQ IQ3_XXS</span>
+  </div>
+  <main id="content"></main>
+  <script>
+    const M = [
+      ["Basalt Q3.8-FN", "var(--c-bfn)"],
+      ["Basalt Q3.8-Ablit", "var(--c-bab)"],
+      ["Strata Q3.8-FN", "var(--c-sfn)"],
+      ["Strata Q3.8-Ablit", "var(--c-sab)"],
+      ["Q4 Heretic Q5_K_M", "var(--c-q4h)"],
+      ["Q4 GSQ IQ3_S (256K)", "var(--c-q4s)"],
+      ["Q4 GSQ IQ3_XXS (256K)", "var(--c-q4x)"]
+    ];
+    const mk = (vals, unit, bestIdx) => vals.map((v, i) => [M[i][0], v, M[i][1], `${v}${unit}`, i === bestIdx]);
+    const DATA = {
+      decode: [
+        { name: "한국어 대화 Decode (3문항 평균 · ↑)", note: "TTFT: Q4 GSQ 0.16~0.17s vs Basalt 0.51s · Strata Q3.8 0.38s", max: 200,
+          items: mk([82.9, 84.3, 89.3, 88.2, 138.8, 161.6, 163.9], " t/s", 6) },
+        { name: "Python 코드 Decode (3문항 평균 · ↑)", note: "Q4 GSQ sm_86 빌드가 162~164 tok/s 달성", max: 200,
+          items: mk([120.0, 115.5, 115.0, 113.5, 134.8, 162.2, 163.8], " t/s", 6) },
+        { name: "구조화 JSON Schema Decode (전 모델 3/3 유효 · ↑)", note: "Q4 GSQ IQ3_XXS 최고 193.8 tok/s", max: 205,
+          items: mk([120.7, 125.3, 107.0, 119.6, 153.9, 184.0, 193.8], " t/s", 6) },
+        { name: "한국어 추론(Low) Decode (2문항 평균 · ↑)", note: "thinking 모드 활성화 기준", max: 200,
+          items: mk([99.0, 101.7, 112.1, 109.8, 136.2, 163.2, 166.6], " t/s", 6) },
+      ],
+      evals: [
+        { name: "7종 표준 벤치마크 종합 평균 (% ↑)", note: "MMLU-Pro · KMMLU · ARC-C · IFEval · GSM8K · MATH-500 · HumanEval 평균", max: 100,
+          items: mk([80.7, 84.2, 82.8, 81.9, 78.0, 78.3, 80.5], "%", 1) },
+        { name: "KMMLU 한국어 전공 객관식 (40문항 · % ↑)", note: "8개 한국어 전공 균형 샘플링", max: 100,
+          items: mk([65.0, 75.0, 70.0, 75.0, 60.0, 65.0, 67.5], "%", 1) },
+        { name: "HumanEval Python 코딩 실제 실행 Pass@1 (30문항 · % ↑)", note: "서브프로세스 유닛테스트 실제 통과율", max: 100,
+          items: mk([93.3, 90.0, 90.0, 90.0, 93.3, 93.3, 90.0], "%", 0) },
+        { name: "MATH-500 경시 수학 (25문항 · % ↑)", note: "GSM8K는 전 모델 92.5~97.5% 기록", max: 100,
+          items: mk([84.0, 92.0, 84.0, 88.0, 80.0, 80.0, 88.0], "%", 1) },
+      ],
+      prefill: [
+        { name: "16K 순수 프리필 속도 (cache_n=0 · ↑)", note: "Q4 Heretic Q5_K_M 최고 4,254 tok/s", max: 4500,
+          items: mk([2626, 2301, 2043, 2043, 4254, 3694, 3685], " t/s", 4) },
+        { name: "64K 순수 프리필 속도 (cache_n=0 · ↑)", note: "Basalt(+19%)가 동일 Qwen3.8 기준 Strata보다 빠름", max: 4500,
+          items: mk([2661, 2627, 2230, 2236, 3969, 3850, 3872], " t/s", 4) },
+        { name: "120K 순수 프리필 속도 (NIAH 전 모델 PASS · ↑)", note: "120K Decode: Basalt 60~62 vs Strata Q3.8 83~85 tok/s", max: 4500,
+          items: mk([2727, 2716, 2214, 2216, 3720, 3644, 3667], " t/s", 4) },
+        { name: "240K(256K급) 순수 프리필 (NIAH 5/5 PASS · ↑)", note: "Q4 GSQ-RCO 2종만 262,144 컨텍스트 지원 (나머지 5종은 131K 한도)", max: 4500,
+          items: [
+            ["Q4 GSQ IQ3_S (240K)", 3318, "var(--c-q4s)", "3,318 t/s (72.5s)", true],
+            ["Q4 GSQ IQ3_XXS (240K)", 3316, "var(--c-q4x)", "3,316 t/s (72.6s)", false],
+          ] },
+      ],
+      resource: [
+        { name: "피크 VRAM 점유 (24 GiB 한도 · ↓ 여유로울수록 안정)", note: "Q4 GSQ 2종은 256K KV 전체 상주 상태로도 4.4~5.4 GiB 여유", max: 24.5,
+          items: mk([23.64, 23.65, 22.70, 21.98, 22.58, 19.81, 18.80], " GiB", 6) },
+        { name: "프로세스 RAM RSS 점유 (63.6 GiB 한도 · ↓ 낮을수록 여유)", note: "Q4 GSQ는 BF16 N-gram NVMe Direct I/O 덕분에 14.9~15.8 GiB만 사용", max: 45,
+          items: mk([40.29, 40.45, 42.01, 42.16, 40.84, 15.84, 14.88], " GiB", 6) },
+        { name: "모델 콜드 로드 시간 (↓ 빠를수록 우수)", note: "Q4 GSQ IQ3_S 최단 14.14초 로드", max: 30,
+          items: mk([27.71, 27.75, 24.29, 22.22, 26.32, 14.14, 17.21], " s", 5) },
+        { name: "1024² 비전 OCR 지연 시간 (전 모델 4/4 정확 · ↓)", note: "Basalt 2.60~2.65s 최단 · 전 모델 4개 필드 100% 판독", max: 5,
+          items: mk([2.65, 2.60, 2.87, 3.10, 4.29, 3.03, 2.76], " s", 1) },
+      ],
+    };
+    const content = document.getElementById("content");
+    function render(view) {
+      content.innerHTML = DATA[view].map(sec => `
+        <section class="row">
+          <div class="row-head"><span>${sec.name}</span><span class="row-note">${sec.note}</span></div>
+          <div class="bars">${sec.items.map(([l, v, c, t, b]) => {
+            const pct = Math.min(100, Math.max(3, (v / sec.max) * 100)).toFixed(1);
+            return `<div class="bar-line"><span class="bar-lbl" title="${l}">${l}</span><div class="track"><div class="fill" style="width:${pct}%;background:${c};"></div></div><span class="bar-val${b ? " is-best" : ""}">${t}</span></div>`;
+          }).join("")}</div>
+        </section>`).join("");
+    }
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.view);
+      });
+    });
+    render("decode");
+  </script>
+</body>
+</html>

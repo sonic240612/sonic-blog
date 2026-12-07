@@ -44,18 +44,38 @@ const listed = fs.existsSync(INDEX) ? JSON.parse(fs.readFileSync(INDEX, 'utf8'))
 const dropped = listed.filter(file => !exists(file));
 dropped.forEach(file => console.warn(`index.json에 적힌 파일이 없어서 목록에서 뺍니다: posts/${file}`));
 
-const files = [...new Set([...listed.filter(exists), ...scanned()])].sort();
+const existing = listed.filter(exists);
+const existingSet = new Set(existing);
+const mtimeOf = file => {
+  try { return fs.statSync(path.join(POSTS, file.split('/').join(path.sep))).mtimeMs; } catch { return 0; }
+};
+const added = scanned()
+  .filter(file => !existingSet.has(file))
+  .sort((a, b) => mtimeOf(b) - mtimeOf(a) || a.localeCompare(b));
+const files = [...added, ...existing];
+
 const read = file => fs.readFileSync(path.join(POSTS, file.split('/').join(path.sep)), 'utf8');
 const frontOf = raw => { const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(raw); return front ? front[1] : ''; };
+const dateOf = raw => {
+  const match = /^date:[ \t]*(\S.*)$/im.exec(frontOf(raw));
+  return match ? match[1].trim().replace(/^["']|["']$/g, '') : '';
+};
 /* frontmatter에 draft: true (또는 1/yes) 가 있으면 게시 목록에서 뺍니다. 파일은 남겨 두는 임시 보관 상태입니다. */
 const isDraft = raw => /^draft:[ \t]*(?:1|true|yes)/im.test(frontOf(raw));
-const drafts = files.filter(file => isDraft(read(file)));
-const published = files.filter(file => !isDraft(read(file)));
+const rawByFile = new Map(files.map(file => [file, read(file)]));
+const drafts = files.filter(file => isDraft(rawByFile.get(file)));
+const baseOrder = new Map(files.map((file, idx) => [file, idx]));
+const published = files
+  .filter(file => !isDraft(rawByFile.get(file)))
+  .sort((a, b) => {
+    const cmp = dateOf(rawByFile.get(b)).localeCompare(dateOf(rawByFile.get(a)));
+    return cmp !== 0 ? cmp : baseOrder.get(a) - baseOrder.get(b);
+  });
 drafts.forEach(file => console.log(`draft로 표시해서 게시 목록에서 뺐습니다: posts/${file}`));
 
 /* 데모 경로는 빌드에서 잡아 주는 편이 고치기 쉽습니다. */
 published.forEach(file => {
-  const declared = /^demo:[ \t]*(\S.*)$/im.exec(frontOf(read(file)));
+  const declared = /^demo:[ \t]*(\S.*)$/im.exec(frontOf(rawByFile.get(file)));
   if (!declared) return;
   const value = declared[1].trim();
   if (/^[a-z][a-z0-9+.-]*:/i.test(value) || value.startsWith('/')) {
@@ -76,7 +96,7 @@ published.forEach(file => {
   slugs.set(slug, file);
 });
 
-const entries = published.map(file => ({ file, content: read(file) }));
+const entries = published.map(file => ({ file, content: rawByFile.get(file) }));
 
 fs.writeFileSync(INDEX, JSON.stringify(published, null, 2) + '\n', 'utf8');
 const banner = '/* posts/*.md에서 생성된 미리보기 사본입니다. 직접 수정하지 마세요 (node tools/build-posts.mjs). */\n';

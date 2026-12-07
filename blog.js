@@ -388,8 +388,11 @@
     };
   }
 
-  const byDate = (order) => (a, b) =>
-    order === 'oldest' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);
+  const byDate = (order) => (a, b) => {
+    const cmp = order === 'oldest' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date);
+    if (cmp !== 0) return cmp;
+    return order === 'oldest' ? (b.order ?? 0) - (a.order ?? 0) : (a.order ?? 0) - (b.order ?? 0);
+  };
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -405,14 +408,20 @@
     // file:// 로 여는 미리보기에서는 fetch가 차단되므로 생성된 사본(posts/posts.js)을 씁니다.
     if (location.protocol === 'file:') {
       await loadScript(BUNDLE);
-      return (window.portalPosts || []).map(entry => buildPost(entry.file, entry.content)).filter(post => !post.draft);
+      return (window.portalPosts || [])
+        .map(entry => buildPost(entry.file, entry.content))
+        .filter(post => !post.draft)
+        .map((post, index) => ({ ...post, order: index }));
     }
     const files = await (await fetch(INDEX, { cache: 'no-store' })).json();
     const loaded = await Promise.all(files.map(file => loadPost(file).catch(error => {
       console.warn('포스트를 읽을 수 없습니다:', error);
       return null;
     })));
-    return loaded.filter(Boolean).filter(post => !post.draft);
+    return loaded
+      .filter(Boolean)
+      .filter(post => !post.draft)
+      .map((post, index) => ({ ...post, order: index }));
   }
 
   const colorsFor = post => {
