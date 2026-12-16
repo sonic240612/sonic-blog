@@ -38,6 +38,7 @@
 | hand-in-hand | 여러 사람이 하나의 Codex 세션을 이어가는 협업 프로토타입 | [바로가기](https://github.com/sonic240612/hand-in-hand) |
 | pi-telegram | 실시간 pi 코딩 에이전트 세션을 Telegram에서 제어하는 브리지 확장 | [바로가기](https://github.com/sonic240612/pi-telegram) |
 | pi-compact-model | pi 코딩 에이전트의 컨텍스트 압축과 브랜치 요약을 별도 모델로 분리 실행하는 확장 | [바로가기](https://github.com/sonic240612/pi-compact-model) |
+| Pi Studio | Electron + React 기반의 pi 코딩 에이전트 멀티 세션 데스크톱 GUI | [바로가기](https://github.com/sonic240612/Pi-Studio) |
 
 ## Life
 
