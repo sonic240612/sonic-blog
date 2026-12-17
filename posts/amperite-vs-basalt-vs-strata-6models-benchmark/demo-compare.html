@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Amperite vs Basalt vs Strata 6종 전수 벤치마크 탐색기</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --panel: #ffffff; --soft: #eef2f8; --ink: #171a22; --muted: #5a6578;
+      --line: rgba(20, 28, 45, 0.12);
+      --c-afn: #059669; --c-aab: #10b981; --c-aq4: #dc2626;
+      --c-bab: #0284c7; --c-sfn: #2563eb; --c-sq4: #d97706;
+      --best: #059669;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c; --panel: #191d27; --soft: #202634; --ink: #ecf0f8; --muted: #9aa5b8;
+        --line: rgba(255, 255, 255, 0.12);
+        --c-afn: #34d399; --c-aab: #6ee7b7; --c-aq4: #f87171;
+        --c-bab: #38bdf8; --c-sfn: #60a5fa; --c-sq4: #fbbf24;
+        --best: #34d399;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; background: var(--bg); color: var(--ink);
+      font: 12.5px/1.5 system-ui, -apple-system, "Malgun Gothic", "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    .title { font-weight: 800; font-size: 13px; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line); background: var(--soft); color: var(--muted);
+      padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+    .legend {
+      display: flex; gap: 11px; padding: 7px 14px; background: var(--panel);
+      border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 600; flex-wrap: wrap;
+    }
+    .leg { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+    main { flex: 1; padding: 12px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .row {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 12.5px; }
+    .row-note { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .bars { display: flex; flex-direction: column; gap: 4.5px; }
+    .bar-line { display: grid; grid-template-columns: 165px 1fr 102px; align-items: center; gap: 8px; font-size: 11.5px; }
+    .bar-lbl { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track { height: 10px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar-val.is-best { color: var(--best); }
+    @media (max-width: 540px) { .bar-line { grid-template-columns: 120px 1fr 82px; font-size: 11px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">RTX 3090 (sm_86 · 245W) Amperite vs Basalt vs Strata 6종 실측 탐색기</div>
+    <div class="tabs">
+      <button class="tab active" data-view="decode">Decode 속도 (tok/s ↑)</button>
+      <button class="tab" data-view="evals">표준 LLM 벤치마크 (% ↑)</button>
+      <button class="tab" data-view="prefill">장문 Prefill · 480K (tok/s ↑)</button>
+      <button class="tab" data-view="resource">VRAM · RAM · 비전</button>
+    </div>
+  </header>
+  <div class="legend">
+    <span class="leg"><span class="dot" style="background:var(--c-afn)"></span>Amperite Q3.8-FN</span>
+    <span class="leg"><span class="dot" style="background:var(--c-aab)"></span>Amperite Q3.8-Ablit</span>
+    <span class="leg"><span class="dot" style="background:var(--c-aq4)"></span>Amperite Q4-Hv3 (NVFP4)</span>
+    <span class="leg"><span class="dot" style="background:var(--c-bab)"></span>Basalt Q3.8-Ablit</span>
+    <span class="leg"><span class="dot" style="background:var(--c-sfn)"></span>Strata Q3.8-FN</span>
+    <span class="leg"><span class="dot" style="background:var(--c-sq4)"></span>Strata Q4-Hv3 (IQ3_XXS)</span>
+  </div>
+  <main id="content"></main>
+  <script>
+    const M = [
+      ["Amperite Q3.8-FN", "var(--c-afn)"],
+      ["Amperite Q3.8-Ablit", "var(--c-aab)"],
+      ["Amperite Q4-Hv3 (NVFP4)", "var(--c-aq4)"],
+      ["Basalt Q3.8-Ablit", "var(--c-bab)"],
+      ["Strata Q3.8-FN", "var(--c-sfn)"],
+      ["Strata Q4-Hv3 (512K)", "var(--c-sq4)"]
+    ];
+    const mk = (vals, unit, bestIdx) => vals.map((v, i) => [M[i][0], v, M[i][1], `${v}${unit}`, i === bestIdx]);
+    const DATA = {
+      decode: [
+        { name: "한국어 대화 Decode (3문항 평균 · ↑)", note: "TTFT: Strata Q4-Hv3 0.160s · Amperite Q4-Hv3 0.301s · Strata Q3.8 0.356s", max: 210,
+          items: mk([74.5, 75.4, 157.6, 81.1, 89.1, 197.4], " t/s", 5) },
+        { name: "Python 코드 Decode (3문항 평균 · ↑)", note: "Qwen4 2종이 257.6~258.1 tok/s로 동률급 최고 속도", max: 270,
+          items: mk([98.1, 94.6, 257.6, 115.0, 112.9, 258.1], " t/s", 5) },
+        { name: "구조화 JSON Schema Decode (전 모델 3/3 유효 · ↑)", note: "Amperite Q4-Hv3 최고 284.2 tok/s · TTFT 0.148s", max: 295,
+          items: mk([104.9, 107.1, 284.2, 120.2, 117.0, 273.3], " t/s", 2) },
+        { name: "한국어 추론(Low) Decode (2문항 평균 · ↑)", note: "reasoning_effort=low 기준", max: 235,
+          items: mk([89.0, 88.1, 211.6, 100.9, 110.3, 222.9], " t/s", 5) },
+      ],
+      evals: [
+        { name: "7종 표준 벤치마크 종합 평균 (% ↑)", note: "MMLU-Pro · KMMLU · ARC-C · IFEval · GSM8K · MATH-500 · HumanEval 평균", max: 100,
+          items: mk([84.8, 83.9, 79.3, 82.2, 85.1, 80.0], "%", 4) },
+        { name: "KMMLU 한국어 전공 객관식 (40문항 · % ↑)", note: "Basalt Q3.8-Ablit 75.0% 단독 1위", max: 100,
+          items: mk([70.0, 72.5, 62.5, 75.0, 70.0, 67.5], "%", 3) },
+        { name: "HumanEval Python 코딩 실제 실행 Pass@1 (30문항 · % ↑)", note: "Amperite Q3.8-FN · Q4-Hv3 93.3% (28/30) 공동 1위", max: 100,
+          items: mk([93.3, 90.0, 93.3, 90.0, 90.0, 86.7], "%", 0) },
+        { name: "MATH-500 경시 수학 (25문항 · % ↑)", note: "GSM8K는 Strata Q4-Hv3가 97.5%(39/40) 단독 1위", max: 100,
+          items: mk([88.0, 92.0, 92.0, 88.0, 88.0, 88.0], "%", 1) },
+      ],
+      prefill: [
+        { name: "16K 순수 프리필 속도 (cache_n=0 · ↑)", note: "Amperite Q4-Hv3 NVFP4 최고 6,142 tok/s (TTFT 2.73s)", max: 6400,
+          items: mk([3087.5, 3058.1, 6141.7, 2278.6, 2041.6, 2799.2], " t/s", 2) },
+        { name: "120K 순수 프리필 속도 (NIAH 전 모델 PASS · ↑)", note: "120K Decode: Strata Q4-Hv3 131.0 vs Amperite Q4-Hv3 129.1 t/s", max: 6400,
+          items: mk([3056.6, 3060.1, 5926.7, 2765.1, 2210.6, 2711.5], " t/s", 2) },
+        { name: "240K(512K급) 순수 프리필 (NIAH PASS · ↑)", note: "Amperite Q4-Hv3 5,666 t/s (TTFT 42.6s) vs Strata Q4-Hv3 2,462 t/s (97.7s)", max: 6400,
+          items: [
+            ["Amperite Q4-Hv3 (240K)", 5666.1, "var(--c-aq4)", "5,666 t/s (42.6s)", true],
+            ["Strata Q4-Hv3 (240K)", 2461.8, "var(--c-sq4)", "2,462 t/s (97.7s)", false],
+          ] },
+        { name: "480K(512K급) 순수 프리필 (NIAH PASS · ↑)", note: "두 Qwen4 512K 모델 모두 480K NIAH 6/6 전 구간 통과", max: 6400,
+          items: [
+            ["Amperite Q4-Hv3 (480K)", 5160.6, "var(--c-aq4)", "5,161 t/s (93.4s)", true],
+            ["Strata Q4-Hv3 (480K)", 2069.3, "var(--c-sq4)", "2,069 t/s (232.3s)", false],
+          ] },
+      ],
+      resource: [
+        { name: "피크 VRAM 점유 (24 GiB 한도 · ↓ 여유로울수록 안정)", note: "Strata Q4-Hv3 최저 20.21 GiB (20,692 MiB) · Basalt 23.66 GiB", max: 24.5,
+          items: mk([22.72, 22.71, 22.65, 23.66, 21.96, 20.21], " GiB", 5) },
+        { name: "프로세스 RAM RSS 점유 (63.6 GiB 한도 · ↓ 낮을수록 여유)", note: "Amperite Q4-Hv3 Direct PLE I/O 덕분에 18.64 GiB 최저", max: 52,
+          items: mk([49.18, 49.61, 18.64, 40.37, 41.91, 26.61], " GiB", 2) },
+        { name: "모델 콜드 로드 시간 (↓ 빠를수록 우수)", note: "Strata Q4-Hv3 최단 18.64초 로드 · Basalt Q3.8-Ablit 36.90초", max: 40,
+          items: mk([25.19, 24.76, 23.87, 36.90, 25.22, 18.64], " s", 5) },
+        { name: "1024² 비전 OCR 지연 시간 (전 모델 4/4 정확 · ↓)", note: "Amperite Q4-Hv3 0.78초 압도적 최단 · 전 모델 4/4 판독", max: 3.2,
+          items: mk([2.84, 2.88, 0.78, 2.63, 2.92, 1.31], " s", 2) },
+      ],
+    };
+    const content = document.getElementById("content");
+    function render(view) {
+      content.innerHTML = DATA[view].map(sec => `
+        <section class="row">
+          <div class="row-head"><span>${sec.name}</span><span class="row-note">${sec.note}</span></div>
+          <div class="bars">${sec.items.map(([l, v, c, t, b]) => {
+            const pct = Math.min(100, Math.max(3, (v / sec.max) * 100)).toFixed(1);
+            return `<div class="bar-line"><span class="bar-lbl" title="${l}">${l}</span><div class="track"><div class="fill" style="width:${pct}%;background:${c};"></div></div><span class="bar-val${b ? " is-best" : ""}">${t}</span></div>`;
+          }).join("")}</div>
+        </section>`).join("");
+    }
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.view);
+      });
+    });
+    render("decode");
+  </script>
+</body>
+</html>
