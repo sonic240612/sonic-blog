@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Amperite 0.9.0 vs Strata 0.2.33 — 7종 속도 · 프리필 · 시스템 탐색기</title>
+  <style>
+    :root {
+      --bg: #f6f8fc; --panel: #ffffff; --soft: #eef2f8; --ink: #171a22; --muted: #5a6578;
+      --line: rgba(20, 28, 45, 0.12);
+      --c-afn: #059669; --c-aab: #10b981; --c-aq4: #dc2626; --c-ag4: #7c3aed;
+      --c-am5: #0284c7; --c-sfn: #2563eb; --c-sq4: #d97706;
+      --best: #059669;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151c; --panel: #191d27; --soft: #202634; --ink: #ecf0f8; --muted: #9aa5b8;
+        --line: rgba(255, 255, 255, 0.12);
+        --c-afn: #34d399; --c-aab: #6ee7b7; --c-aq4: #f87171; --c-ag4: #a78bfa;
+        --c-am5: #38bdf8; --c-sfn: #60a5fa; --c-sq4: #fbbf24;
+        --best: #34d399;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; background: var(--bg); color: var(--ink);
+      font: 12px/1.45 system-ui, -apple-system, "Malgun Gothic", "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+    }
+    .title { font-weight: 800; font-size: 13px; }
+    .tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid var(--line); background: var(--soft); color: var(--muted);
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+    .legend {
+      display: flex; gap: 10px; padding: 6px 14px; background: var(--panel);
+      border-bottom: 1px solid var(--line); font-size: 10.5px; font-weight: 600; flex-wrap: wrap;
+      align-items: center; justify-content: space-between;
+    }
+    .legend-items { display: flex; gap: 10px; flex-wrap: wrap; }
+    .leg { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .dot { width: 8px; height: 8px; border-radius: 2.5px; flex: none; }
+    .subnote { color: var(--muted); font-size: 10px; }
+    main { flex: 1; padding: 10px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .row {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 700; font-size: 12px; }
+    .row-note { font-size: 10.5px; color: var(--muted); font-weight: 500; }
+    .bars { display: flex; flex-direction: column; gap: 3.5px; }
+    .bar-line { display: grid; grid-template-columns: 122px 1fr 158px; align-items: center; gap: 7px; font-size: 11px; }
+    .bar-lbl { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track { height: 9px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+    .fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-val { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar-val.is-best { color: var(--best); }
+    .extra { font-size: 9.8px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+    @media (max-width: 560px) { .bar-line { grid-template-columns: 98px 1fr 122px; font-size: 10.5px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">RTX 3090 (245W) · Amperite 0.9.0 vs Strata 0.2.33 속도 탐색기</div>
+    <div class="tabs">
+      <button class="tab active" data-view="decode">워크로드 Decode (↑)</button>
+      <button class="tab" data-view="prefill">깊이별 Cold Prefill (↑)</button>
+      <button class="tab" data-view="longdec">장문 구간 Decode (↑)</button>
+      <button class="tab" data-view="system">로드 · 지연 · 메모리 (↓)</button>
+    </div>
+  </header>
+  <div class="legend">
+    <div class="legend-items">
+      <span class="leg"><span class="dot" style="background:var(--c-sq4)"></span>Strata Q4-Hv3</span>
+      <span class="leg"><span class="dot" style="background:var(--c-aq4)"></span>Amp Q4-Hv3</span>
+      <span class="leg"><span class="dot" style="background:var(--c-ag4)"></span>Amp Gemma4-Hv2</span>
+      <span class="leg"><span class="dot" style="background:var(--c-afn)"></span>Amp Q3.8-FN</span>
+      <span class="leg"><span class="dot" style="background:var(--c-aab)"></span>Amp Q3.8-Ablit</span>
+      <span class="leg"><span class="dot" style="background:var(--c-sfn)"></span>Strata Q3.8-FN</span>
+      <span class="leg"><span class="dot" style="background:var(--c-am5)"></span>Amp Mistral5-Nano</span>
+    </div>
+    <span class="subnote" id="mode-note">높을수록 빠름 (tok/s)</span>
+  </div>
+  <main id="content"></main>
+  <script>
+    const MODELS = [
+      { id: "afn", name: "Amp Q3.8-FN",       col: "var(--c-afn)" },
+      { id: "aab", name: "Amp Q3.8-Ablit",    col: "var(--c-aab)" },
+      { id: "aq4", name: "Amp Q4-Hv3",        col: "var(--c-aq4)" },
+      { id: "ag4", name: "Amp Gemma4-Hv2",    col: "var(--c-ag4)" },
+      { id: "am5", name: "Amp Mistral5-Nano", col: "var(--c-am5)" },
+      { id: "sfn", name: "Strata Q3.8-FN",    col: "var(--c-sfn)" },
+      { id: "sq4", name: "Strata Q4-Hv3",     col: "var(--c-sq4)" }
+    ];
+
+    const mkItems = (arr, unit, mode = "max") => {
+      const valid = arr.filter(x => x && x[1] !== null);
+      const bestVal = valid.length ? (mode === "max" ? Math.max(...valid.map(x => x[1])) : Math.min(...valid.map(x => x[1]))) : null;
+      return valid.map(([idx, val, extra]) => ({
+        name: MODELS[idx].name,
+        col: MODELS[idx].col,
+        val,
+        label: `${val}${unit}`,
+        extra: extra || "",
+        best: val === bestVal
+      }));
+    };
+
+    const VIEWS = {
+      decode: {
+        note: "높을수록 빠름 (tok/s) · 괄호 안: TTFT / 드래프트 수락률",
+        rows: [
+          {
+            title: "한국어 대화 (conv_ko)", note: "256 tok · stream · temp=0.0", max: 220, sort: "desc",
+            items: mkItems([
+              [0, 92.3,  "0.43s · 66.9%"],
+              [1, 90.9,  "0.44s · 64.7%"],
+              [2, 160.3, "0.30s · 35.6%"],
+              [3, 111.2, "0.41s · 58.1%"],
+              [4, 75.8,  "0.45s · 40.5%"],
+              [5, 88.7,  "0.38s · 59.7%"],
+              [6, 203.8, "0.16s · 57.6%"]
+            ], " t/s", "max")
+          },
+          {
+            title: "파이썬 코드 (code_py)", note: "256 tok · stream · temp=0.0", max: 290, sort: "desc",
+            items: mkItems([
+              [0, 132.4, "0.29s · 76.7%"],
+              [1, 135.0, "0.28s · 75.5%"],
+              [2, 255.2, "0.13s · 63.6%"],
+              [3, 133.7, "0.09s · 67.2%"],
+              [4, 82.6,  "0.27s · 72.7%"],
+              [5, 116.8, "0.30s · 79.7%"],
+              [6, 265.9, "0.15s · 74.9%"]
+            ], " t/s", "max")
+          },
+          {
+            title: "구조화 JSON (struct_json)", note: "전 모델 JSON 유효 3/3", max: 300, sort: "desc",
+            items: mkItems([
+              [0, 149.5, "0.37s · 86.1%"],
+              [1, 139.1, "0.36s · 79.7%"],
+              [2, 281.9, "0.14s · 71.0%"],
+              [3, 168.1, "0.11s · 79.6%"],
+              [4, 101.9, "0.38s · 76.2%"],
+              [5, 119.5, "0.43s · 88.1%"],
+              [6, 281.4, "0.19s · 85.5%"]
+            ], " t/s", "max")
+          },
+          {
+            title: "영문 산문 (prose_en)", note: "256 tok · stream · temp=0.0", max: 210, sort: "desc",
+            items: mkItems([
+              [0, 97.7,  "0.29s · 72.2%"],
+              [1, 94.9,  "0.30s · 69.5%"],
+              [2, 175.6, "0.13s · 50.5%"],
+              [3, 109.6, "0.10s · 55.3%"],
+              [4, 74.2,  "0.32s · 52.1%"],
+              [5, 91.5,  "0.29s · 62.0%"],
+              [6, 191.2, "0.15s · 47.8%"]
+            ], " t/s", "max")
+          },
+          {
+            title: "한국어 추론 Low (thinking_ko)", note: "512 tok · reasoning_effort=low", max: 260, sort: "desc",
+            items: mkItems([
+              [0, 118.3, "0.91s · 71.5%"],
+              [1, 120.2, "0.90s · 76.5%"],
+              [2, 215.3, "0.15s · 55.5%"],
+              [3, 135.6, "0.12s · 73.6%"],
+              [4, 85.5,  "0.50s · 55.9%"],
+              [5, 113.0, "0.77s · 73.5%"],
+              [6, 233.6, "0.21s · 65.7%"]
+            ], " t/s", "max")
+          }
+        ]
+      },
+      prefill: {
+        note: "높을수록 빠름 (tok/s) · cache_n=0 Cold Prefix · 괄호 안: TTFT",
+        rows: [
+          {
+            title: "16K Cold Prefill", note: "전 모델 7종 · 실제 ~16.4K tok", max: 6600, sort: "desc",
+            items: mkItems([
+              [0, 2464.5, "TTFT 6.7s"],
+              [1, 2413.3, "TTFT 6.8s"],
+              [2, 6250.9, "TTFT 2.7s"],
+              [3, 3489.0, "TTFT 4.8s"],
+              [4, 2646.3, "TTFT 6.3s"],
+              [5, 2050.6, "TTFT 8.0s"],
+              [6, 3444.2, "TTFT 4.8s"]
+            ], " t/s", "max")
+          },
+          {
+            title: "32K Cold Prefill", note: "전 모델 7종 · 실제 ~32.8K tok", max: 6600, sort: "desc",
+            items: mkItems([
+              [0, 2913.7, "TTFT 11.3s"],
+              [1, 2877.1, "TTFT 11.4s"],
+              [2, 6153.0, "TTFT 5.4s"],
+              [3, 3115.2, "TTFT 10.6s"],
+              [4, 2530.4, "TTFT 13.0s"],
+              [5, 2220.5, "TTFT 14.8s"],
+              [6, 3328.8, "TTFT 9.9s"]
+            ], " t/s", "max")
+          },
+          {
+            title: "64K Cold Prefill", note: "전 모델 7종 · 실제 ~65.6K tok", max: 6600, sort: "desc",
+            items: mkItems([
+              [0, 2967.2, "TTFT 22.1s"],
+              [1, 2948.6, "TTFT 22.3s"],
+              [2, 6105.3, "TTFT 10.8s"],
+              [3, 2538.1, "TTFT 26.0s"],
+              [4, 2382.1, "TTFT 27.6s"],
+              [5, 2265.8, "TTFT 29.0s"],
+              [6, 3226.0, "TTFT 20.4s"]
+            ], " t/s", "max")
+          },
+          {
+            title: "120K Cold Prefill", note: "전 모델 7종 · 실제 ~120.0K tok", max: 6600, sort: "desc",
+            items: mkItems([
+              [0, 2979.0, "TTFT 40.3s"],
+              [1, 2972.1, "TTFT 40.4s"],
+              [2, 6007.6, "TTFT 20.1s"],
+              [3, 1930.6, "TTFT 62.5s"],
+              [4, 2179.0, "TTFT 55.1s"],
+              [5, 2229.9, "TTFT 53.9s"],
+              [6, 3020.7, "TTFT 39.8s"]
+            ], " t/s", "max")
+          },
+          {
+            title: "240K Cold Prefill", note: "256K+ 지원 3종 (Gemma4 / Qwen4)", max: 6600, sort: "desc",
+            items: mkItems([
+              [2, 5724.6, "TTFT 42.2s"],
+              [3, 1255.2, "TTFT 192.0s"],
+              [6, 2736.8, "TTFT 87.9s"]
+            ], " t/s", "max")
+          },
+          {
+            title: "480K Cold Prefill (512K급)", note: "512K 지원 2종 (Qwen4)", max: 6600, sort: "desc",
+            items: mkItems([
+              [2, 5209.0, "TTFT 92.6s"],
+              [6, 2268.6, "TTFT 211.9s"]
+            ], " t/s", "max")
+          }
+        ]
+      },
+      longdec: {
+        note: "높을수록 빠름 (tok/s) · 각 컨텍스트 깊이 직후 응답 생성 속도",
+        rows: [
+          {
+            title: "16K 문맥 직후 Decode", note: "초장문 NIAH 구간 응답 생성", max: 280, sort: "desc",
+            items: mkItems([
+              [0, 105.7, ""], [1, 103.2, ""], [2, 154.2, ""], [3, 75.3, ""], [4, 93.2, ""], [5, 87.1, ""], [6, 265.2, ""]
+            ], " t/s", "max")
+          },
+          {
+            title: "32K 문맥 직후 Decode", note: "Mistral 5 · Qwen4 고속 유지", max: 280, sort: "desc",
+            items: mkItems([
+              [0, 102.4, ""], [1, 102.0, ""], [2, 131.2, ""], [3, 54.6, ""], [4, 108.7, ""], [5, 97.3, ""], [6, 246.9, ""]
+            ], " t/s", "max")
+          },
+          {
+            title: "64K 문맥 직후 Decode", note: "Gemma 4는 16K 대비 절반 이하로 하락", max: 280, sort: "desc",
+            items: mkItems([
+              [0, 73.8, ""], [1, 86.0, ""], [2, 177.7, ""], [3, 35.7, ""], [4, 86.5, ""], [5, 85.9, ""], [6, 200.9, ""]
+            ], " t/s", "max")
+          },
+          {
+            title: "120K 문맥 직후 Decode", note: "전 모델 7종 (131K 한도 포함)", max: 280, sort: "desc",
+            items: mkItems([
+              [0, 83.9, "16K 대비 -21%"],
+              [1, 95.1, "16K 대비 -8%"],
+              [2, 149.1, "16K 대비 -3%"],
+              [3, 28.0, "16K 대비 -63%"],
+              [4, 88.8, "16K 대비 -5%"],
+              [5, 99.5, "16K 대비 +14%"],
+              [6, 132.6, "16K 대비 -50%"]
+            ], " t/s", "max")
+          },
+          {
+            title: "240K / 480K 문맥 직후 Decode", note: "512K급 Qwen4 2종 (240K → 480K)", max: 280, sort: "desc",
+            items: mkItems([
+              [2, 134.8, "→ 480K: 89.7 t/s"],
+              [3, 18.6,  "256K 한도"],
+              [6, 113.9, "→ 480K: 117.6 t/s"]
+            ], " t/s", "max")
+          }
+        ]
+      },
+      system: {
+        note: "낮을수록 빠름/가벼움 (초, GiB) · RTX 3090 24GB, 전력 제한 245W",
+        rows: [
+          {
+            title: "콜드 로드 시간 (s ↓)", note: "서버 기동 → 첫 헬스체크 통과", max: 28, sort: "asc",
+            items: mkItems([
+              [0, 23.46, "105.5 GB"],
+              [1, 23.47, "105.7 GB"],
+              [2, 24.55, "41.6 GB"],
+              [3, 7.43,  "17.2 GB"],
+              [4, 20.88, "55.2 GB"],
+              [5, 24.31, "83.6 GB"],
+              [6, 19.71, "53.2 GB"]
+            ], "s", "min")
+          },
+          {
+            title: "단문 파이썬 코드 TTFT (s ↓)", note: "첫 토큰 도달 시간 (stream)", max: 0.35, sort: "asc",
+            items: mkItems([
+              [0, 0.291, ""], [1, 0.280, ""], [2, 0.130, ""], [3, 0.086, ""], [4, 0.273, ""], [5, 0.302, ""], [6, 0.151, ""]
+            ], "s", "min")
+          },
+          {
+            title: "비전 OCR 요청 응답 지연 (s ↓)", note: "1024×1024 PNG 1장 · 전 모델 정상 응답", max: 5.0, sort: "asc",
+            items: mkItems([
+              [0, 3.74, ""], [1, 3.80, ""], [2, 0.74, ""], [3, 0.70, ""], [4, 4.58, ""], [5, 2.82, ""], [6, 0.86, ""]
+            ], "s", "min")
+          },
+          {
+            title: "VRAM 피크 사용량 (GiB ↓)", note: "24.0 GiB 중 최대 점유", max: 24.0, sort: "asc",
+            items: mkItems([
+              [0, 22.61, "로드 22.58G"],
+              [1, 22.63, "로드 22.61G"],
+              [2, 22.65, "로드 21.30G"],
+              [3, 19.23, "로드 17.61G"],
+              [4, 22.91, "로드 18.31G"],
+              [5, 22.71, "로드 22.70G"],
+              [6, 20.81, "로드 20.79G"]
+            ], " GiB", "min")
+          },
+          {
+            title: "시스템 RAM RSS (GiB ↓)", note: "프로세스 트리 전체 점유량", max: 46.0, sort: "asc",
+            items: mkItems([
+              [0, 38.09, "245.5W · 73°C"],
+              [1, 38.29, "246.1W · 73°C"],
+              [2, 18.55, "246.7W · 72°C"],
+              [3, 4.27,  "247.9W · 73°C"],
+              [4, 39.60, "246.3W · 73°C"],
+              [5, 41.85, "247.3W · 73°C"],
+              [6, 26.72, "247.9W · 72°C"]
+            ], " GiB", "min")
+          }
+        ]
+      }
+    };
+
+    const content = document.getElementById("content");
+    const modeNote = document.getElementById("mode-note");
+
+    function render(key) {
+      const view = VIEWS[key];
+      modeNote.textContent = view.note;
+      content.innerHTML = view.rows.map(r => {
+        const sorted = [...r.items].sort((a, b) => r.sort === "asc" ? a.val - b.val : b.val - a.val);
+        const bars = sorted.map(it => {
+          const pct = Math.max(2, Math.min(100, (it.val / r.max) * 100));
+          const extra = it.extra ? `<span class="extra">(${it.extra})</span>` : "";
+          return `
+            <div class="bar-line">
+              <div class="bar-lbl">${it.name}</div>
+              <div class="track"><div class="fill" style="width:${pct.toFixed(1)}%;background:${it.col}"></div></div>
+              <div class="bar-val ${it.best ? "is-best" : ""}">${it.label}${extra}</div>
+            </div>`;
+        }).join("");
+        return `
+          <div class="row">
+            <div class="row-head"><span>${r.title}</span><span class="row-note">${r.note}</span></div>
+            <div class="bars">${bars}</div>
+          </div>`;
+      }).join("");
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        render(btn.dataset.view);
+      });
+    });
+    render("decode");
+  </script>
+</body>
+</html>
