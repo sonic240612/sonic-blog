@@ -1,5 +1,5 @@
 ---
-title: glimmer-turbo Q4_US 커널 튜닝 기록 — UD-Q4_K_XL을 RTX 3090 INT4 Tensor Core에 태워 INT4와 맞붙이다
+title: glimmer-turbo Q4_US 커널 튜닝 기록
 date: 2026-12-21
 tags: [llm, gpu, inference, benchmark]
 summary: 기존 Meta INT4-Q4_K 전용이던 glimmer-turbo의 Q4_U(133B) 커널을 6-bit 임의 스케일을 지원하는 Q4_US(134B)로 확장해 UD-Q4_K_XL에 적용했다. RTX 3090 245W 환경에서 순정 llama.cpp 대비 단문 +130.4%, 기존 INT4(Q4_U) 대비 단문 동급(179.5 vs 179.7 t/s)·장문 Prefill 전 구간 역전(+3.0%)·240K Decode +13.3%를 달성한 과정과 실측 비교를 정리했다.
