@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="at-title">
+  <title id="at-title">ampere-turbo — Hybrid GGUF inference engine for NVIDIA Ampere (sm_86)</title>
+  <defs>
+    <!-- Dark Obsidian Squircle Background -->
+    <linearGradient id="at-bg" x1="16" y1="8" x2="112" y2="122" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#19202a"/>
+      <stop offset=".55" stop-color="#11151b"/>
+      <stop offset="1" stop-color="#0b0e13"/>
+    </linearGradient>
+
+    <!-- Radial Amber Glow -->
+    <radialGradient id="at-glow" cx="64" cy="64" r="50" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ff8c42" stop-opacity=".28"/>
+      <stop offset=".6" stop-color="#ee5b20" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#0b0e13" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Amber-Orange Turbo Bolt Gradient -->
+    <linearGradient id="at-bolt" x1="42" y1="22" x2="86" y2="106" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffb067"/>
+      <stop offset=".45" stop-color="#ff8c42"/>
+      <stop offset="1" stop-color="#ee5b20"/>
+    </linearGradient>
+
+    <!-- Decode Lane Gradient (Cool White-Cyan) -->
+    <linearGradient id="at-decode" x1="20" y1="42" x2="54" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38bdf8" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#e2e8f0" stop-opacity=".9"/>
+    </linearGradient>
+
+    <!-- Squircle Rim Highlight -->
+    <linearGradient id="at-rim" x1="64" y1="2" x2="64" y2="126" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".68"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#ff8c42" stop-opacity=".3"/>
+    </linearGradient>
+
+    <filter id="at-bolt-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4.5" flood-color="#ff7a2f" flood-opacity=".42"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle Base -->
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#at-bg)"/>
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#at-glow)"/>
+
+  <!-- Subtle Tensor Core Tiled Matrix Backdrop -->
+  <g fill="#ffffff" fill-opacity=".045" stroke="#ffffff" stroke-opacity=".08" stroke-width=".9">
+    <rect x="20" y="20" width="20" height="20" rx="4"/>
+    <rect x="43" y="20" width="20" height="20" rx="4"/>
+    <rect x="65" y="20" width="20" height="20" rx="4"/>
+    <rect x="88" y="20" width="20" height="20" rx="4"/>
+
+    <rect x="20" y="43" width="20" height="20" rx="4"/>
+    <rect x="88" y="43" width="20" height="20" rx="4"/>
+
+    <rect x="20" y="65" width="20" height="20" rx="4"/>
+    <rect x="88" y="65" width="20" height="20" rx="4"/>
+
+    <rect x="20" y="88" width="20" height="20" rx="4"/>
+    <rect x="43" y="88" width="20" height="20" rx="4"/>
+    <rect x="65" y="88" width="20" height="20" rx="4"/>
+    <rect x="88" y="88" width="20" height="20" rx="4"/>
+  </g>
+
+  <!-- Highlighted W4A4 / INT4 Active Tiles -->
+  <rect x="20" y="20" width="20" height="20" rx="4" fill="#38bdf8" fill-opacity=".14" stroke="#38bdf8" stroke-opacity=".35" stroke-width="1"/>
+  <rect x="88" y="88" width="20" height="20" rx="4" fill="#ff8c42" fill-opacity=".18" stroke="#ff8c42" stroke-opacity=".45" stroke-width="1"/>
+
+  <!-- Hybrid Dual-Path Flow Arcs (Decode + Prefill) -->
+  <path d="M22 48 H44" stroke="url(#at-decode)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M26 56 H41" stroke="#38bdf8" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+  <path d="M84 72 H106" stroke="#ff8c42" stroke-opacity=".85" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M87 80 H102" stroke="#ee5b20" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Outer Precision Ring -->
+  <circle cx="64" cy="64" r="39" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="1.2" stroke-dasharray="5 4"/>
+
+  <!-- Center Turbo Bolt Emblem -->
+  <path
+    d="M71 23 L41 67 H62 L56 105 L88 59 H66 Z"
+    fill="url(#at-bolt)"
+    stroke="#fff4ec"
+    stroke-opacity=".55"
+    stroke-width="1.3"
+    stroke-linejoin="round"
+    filter="url(#at-bolt-glow)"
+  />
+
+  <!-- Micro Spark Nodes -->
+  <circle cx="32" cy="84" r="2" fill="#38bdf8" fill-opacity=".85"/>
+  <circle cx="96" cy="44" r="2" fill="#ffb067" fill-opacity=".9"/>
+
+  <!-- Squircle Rim Highlight -->
+  <rect x="2.75" y="2.75" width="122.5" height="122.5" rx="28.25" fill="none" stroke="url(#at-rim)" stroke-width="1.5"/>
+</svg>
