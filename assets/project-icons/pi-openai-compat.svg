@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="poc-title">
+  <title id="poc-title">pi-openai-compat — OpenAI-compatible API login provider for Pi</title>
+  <defs>
+    <!-- Emerald-Teal Background Gradient -->
+    <linearGradient id="poc-bg" x1="16" y1="8" x2="112" y2="122" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#14b8a6"/>
+      <stop offset=".5" stop-color="#10a37f"/>
+      <stop offset="1" stop-color="#0b6e58"/>
+    </linearGradient>
+
+    <!-- Squircle Rim Highlight -->
+    <linearGradient id="poc-rim" x1="64" y1="2" x2="64" y2="126" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".85"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".34"/>
+    </linearGradient>
+
+    <!-- Glass Layer -->
+    <linearGradient id="poc-glass" x1="24" y1="24" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".06"/>
+    </linearGradient>
+
+    <!-- Soft Shadow -->
+    <filter id="poc-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#064e3b" flood-opacity=".35"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle Base -->
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#poc-bg)"/>
+
+  <!-- Subtle Orbit Ring -->
+  <circle cx="64" cy="64" r="44" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="1.2" stroke-dasharray="3 4"/>
+
+  <!-- Left Node: Pi (π) Badge -->
+  <g transform="translate(20, 24)" filter="url(#poc-shadow)">
+    <rect width="38" height="34" rx="9" fill="#064e3b" fill-opacity=".42" stroke="#ffffff" stroke-opacity=".4" stroke-width="1.2"/>
+    <path d="M9 12 Q 19 10.5, 29 11.5" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M14.5 11.5 L13.8 23 Q 13.8 24.8, 11.5 24.8" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M23.5 11.5 V22.5 Q 23.5 24.8, 26.8 24.8" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Right Node: OpenAI-Compat Endpoint Hub (Hex / API Aperture) -->
+  <g transform="translate(70, 70)" filter="url(#poc-shadow)">
+    <rect width="38" height="34" rx="9" fill="url(#poc-glass)" stroke="#ffffff" stroke-opacity=".65" stroke-width="1.2"/>
+    <!-- Interlocking Hexagonal Ring Motif -->
+    <polygon points="19,7 27.5,12 27.5,22 19,27 10.5,22 10.5,12" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="19" cy="17" r="3.4" fill="#a7f3d0"/>
+  </g>
+
+  <!-- Diagonal Bridge & Key/Auth Link -->
+  <path d="M58 41 H83 Q89 41 89 47 V70" fill="none" stroke="#a7f3d0" stroke-width="2.2" stroke-dasharray="3.5 3.5" stroke-linecap="round"/>
+  <path d="M39 58 V81 Q39 87 45 87 H70" fill="none" stroke="#ffffff" stroke-opacity=".75" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Center Login Key / Link Pill -->
+  <g transform="translate(47, 52)" filter="url(#poc-shadow)">
+    <rect width="34" height="24" rx="12" fill="#ffffff"/>
+    <!-- Key / Auth glyph inside pill -->
+    <circle cx="12.5" cy="12" r="3.5" fill="none" stroke="#0f766e" stroke-width="2.1"/>
+    <path d="M16 12 H24.5 M21.5 12 V15 M24.5 12 V14.5" fill="none" stroke="#0f766e" stroke-width="2.1" stroke-linecap="round"/>
+  </g>
+
+  <!-- Endpoint Indicator Dots -->
+  <circle cx="89" cy="41" r="2.6" fill="#ffffff"/>
+  <circle cx="39" cy="87" r="2.6" fill="#a7f3d0"/>
+
+  <!-- Squircle Rim Highlight -->
+  <rect x="2.75" y="2.75" width="122.5" height="122.5" rx="28.25" fill="none" stroke="url(#poc-rim)" stroke-width="1.5"/>
+</svg>

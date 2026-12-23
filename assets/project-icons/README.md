@@ -28,5 +28,6 @@ Liquid Glass 카드 전용 SVG 아이콘입니다. Animated·Simple 디자인에
 | `hotedges.svg` | 화면 꼭짓점·모서리 활성 영역과 커서 |
 | `pi-studio.svg` | 데스크톱 창과 그라데이션 π(Pi) 마크 |
 | `ampere-turbo.svg` | NVIDIA Ampere 텐서 코어 타일과 터보 번개 |
+| `pi-openai-compat.svg` | pi(π)와 OpenAI 호환 API 인증 브리지 |
 
 새 아이콘은 128×128 viewBox의 벡터로 제작했습니다. 외부 폰트·이미지·스크립트에 의존하지 않으며, 각 파일을 독립적으로 사용할 수 있습니다. 색상과 카드 연결은 `index.html`의 `artwork` 설정에서 관리합니다.
