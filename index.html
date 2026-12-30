@@ -606,8 +606,11 @@
     function readPreference(key) {
       try { return localStorage.getItem('projects-portal-' + key); } catch { return null; }
     }
-    // Only the Liquid Glass design ships now, so drop any theme choice saved by older builds.
-    try { localStorage.removeItem('projects-portal-theme'); } catch {}
+    // Only the Liquid Glass design ships now, and root visits always start on Projects.
+    try {
+      localStorage.removeItem('projects-portal-theme');
+      localStorage.removeItem('projects-portal-section');
+    } catch {}
     const motionBtn = document.getElementById('motion-toggle');
     // Effects start enabled; only an explicit site-level opt-out disables them.
     let motionPreference = readPreference('motion') === 'reduced' ? 'reduced' : 'full';
@@ -833,7 +836,6 @@
         const blogStatus = document.getElementById('blog-status');
         blogStatus.hidden = !blogOpen || postOpen || !blogStatus.textContent;
         document.title = blogOpen ? 'Blog · sonic-blog' : 'sonic-blog';
-        try { localStorage.setItem('projects-portal-section', portal.section); } catch {}
         document.dispatchEvent(new CustomEvent('portal:section', { detail: { section: portal.section } }));
       }
     };
@@ -856,7 +858,7 @@
     setMode(body.dataset.mode, false);
     applyCategory(['all', 'playground', 'tools', 'lab', 'life'].includes(savedCategory) ? savedCategory : 'all');
     applySort(readPreference('sort') === 'oldest' ? 'oldest' : 'newest', false);
-    portal.setSection(readPreference('section') === 'blog' ? 'blog' : 'projects');
+    portal.setSection(/^#\/blog/.test(location.hash || '') ? 'blog' : 'projects');
   })();
 </script>
 </body>
