@@ -8,14 +8,15 @@
 
 게임과 재미 중심 프로젝트
 
-| 프로젝트 | 설명 | GitHub | Vercel |
-|----------|------|--------|--------|
+| 프로젝트 | 설명 | GitHub | Play |
+|----------|------|--------|------|
 | open-survivor | 뱀서류 생존 게임 | [바로가기](https://github.com/sonic240612/open-survivor) | [바로가기](https://open-survivor.vercel.app) |
 | LADDER | 사다리 타기 게임 | [바로가기](https://github.com/sonic240612/LADDER) | [바로가기](https://ladder-roulette.vercel.app) |
 | TikaTuka | 주사위 보드게임 | [바로가기](https://github.com/sonic240612/TikaTuka) | [바로가기](https://tikatuka-one.vercel.app) |
 | Mars Panic!!! | 비공개 프로젝트 | - | - |
 | iF | AI 캐릭터 채팅 & 인터랙티브 스토리텔링 플랫폼 | [바로가기](https://github.com/sonic240612/iF) | [바로가기](https://if-chat-plum.vercel.app) |
 | beatsync | 실시간 멀티플레이어 음악 퀴즈 & 타임라인 카드 배틀 웹 게임 | [바로가기](https://github.com/sonic240612/beatsync) | - |
+| PORTHOLE 9 (Demo) | 수심 4,000m 심해 탐사 & 장비 성장 도트 게임 (Godot · PW: `c29uaWMyNDA2MTI=`) | - | [itch.io](https://sonic240612.itch.io/porthole-9) |
 
 ## Tools
 

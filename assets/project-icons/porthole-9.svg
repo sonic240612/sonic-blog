@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="p9-title">
+  <title id="p9-title">PORTHOLE 9 (Demo) — Deep-sea exploration game</title>
+  <defs>
+    <!-- Deep-Sea Abyssal Squircle Background -->
+    <linearGradient id="p9-bg" x1="16" y1="8" x2="112" y2="122" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f3454"/>
+      <stop offset=".5" stop-color="#081e36"/>
+      <stop offset="1" stop-color="#040d1a"/>
+    </linearGradient>
+
+    <!-- Bioluminescent Cyan Glow Behind Plankton -->
+    <radialGradient id="p9-glow" cx="64" cy="64" r="46" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7df9ff" stop-opacity=".42"/>
+      <stop offset=".45" stop-color="#19b5cc" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#040d1a" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Squircle Rim Highlight -->
+    <linearGradient id="p9-rim" x1="64" y1="2" x2="64" y2="126" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff" stop-opacity=".76"/>
+      <stop offset=".5" stop-color="#7df9ff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#7df9ff" stop-opacity=".34"/>
+    </linearGradient>
+
+    <filter id="p9-aura" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#7df9ff" flood-opacity=".45"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle Base -->
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#p9-bg)"/>
+  <rect x="2" y="2" width="124" height="124" rx="29" fill="url(#p9-glow)"/>
+
+  <!-- Subtle Porthole Sonar Ring -->
+  <circle cx="64" cy="64" r="46" fill="none" stroke="#7df9ff" stroke-opacity=".16" stroke-width="1.2" stroke-dasharray="3 4"/>
+  <circle cx="64" cy="64" r="36" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="1"/>
+
+  <!-- Small Deep-Sea Marine Snow Particles -->
+  <circle cx="24" cy="30" r="1.4" fill="#7df9ff" fill-opacity=".45"/>
+  <circle cx="102" cy="34" r="1.2" fill="#7df9ff" fill-opacity=".35"/>
+  <circle cx="26" cy="98" r="1.2" fill="#7df9ff" fill-opacity=".3"/>
+  <circle cx="99" cy="94" r="1.6" fill="#7df9ff" fill-opacity=".4"/>
+
+  <!-- Glow Plankton Sprite (Cut from glow_plankton.png Frame 0) -->
+  <g shape-rendering="crispEdges" filter="url(#p9-aura)">
+    <path d="M44 29h5v5h-5ZM79 29h15v5h-15ZM39 34h5v5h-5ZM49 34h5v5h-5ZM74 34h5v5h-5ZM94 34h5v5h-5ZM39 39h5v5h-5ZM49 39h5v5h-5ZM74 39h5v5h-5ZM84 39h10v5h-10ZM44 44h5v5h-5ZM54 44h20v5h-20ZM79 44h5v5h-5ZM34 49h15v5h-15ZM79 49h15v5h-15ZM29 54h5v5h-5ZM94 54h5v5h-5ZM29 59h5v5h-5ZM94 59h5v5h-5ZM34 64h5v5h-5ZM84 64h10v5h-10ZM39 69h5v5h-5ZM84 69h5v5h-5ZM44 74h5v5h-5ZM79 74h5v5h-5ZM44 79h5v5h-5ZM74 79h5v5h-5ZM84 79h5v5h-5ZM39 84h5v5h-5ZM49 84h10v5h-10ZM69 84h10v5h-10ZM84 84h5v5h-5ZM39 89h5v5h-5ZM49 89h5v5h-5ZM59 89h5v5h-5ZM69 89h10v5h-10ZM84 89h5v5h-5ZM44 94h5v5h-5ZM64 94h5v5h-5ZM79 94h5v5h-5Z" fill="#040919"/>
+    <path d="M44 34h5v5h-5ZM89 34h5v5h-5ZM59 54h10v5h-10ZM49 59h10v5h-10ZM69 59h10v5h-10Z" fill="#89fff4"/>
+    <path d="M79 34h10v5h-10ZM44 39h5v5h-5ZM79 39h5v5h-5ZM49 44h5v5h-5ZM74 44h5v5h-5ZM49 49h5v5h-5ZM74 49h5v5h-5ZM44 54h5v5h-5ZM79 54h5v5h-5ZM39 59h5v5h-5ZM89 59h5v5h-5ZM39 64h5v5h-5ZM79 64h5v5h-5ZM44 69h5v5h-5ZM79 69h5v5h-5ZM54 79h5v5h-5ZM69 79h5v5h-5ZM59 84h5v5h-5Z" fill="#095270"/>
+    <path d="M54 49h20v5h-20ZM34 54h5v5h-5ZM49 54h5v5h-5ZM74 54h5v5h-5ZM89 54h5v5h-5ZM34 59h5v5h-5ZM44 59h5v5h-5ZM79 59h10v5h-10ZM44 64h5v5h-5ZM49 69h5v5h-5ZM74 69h5v5h-5ZM49 74h30v5h-30ZM49 79h5v5h-5ZM64 79h5v5h-5ZM79 79h5v5h-5ZM44 84h5v5h-5ZM64 84h5v5h-5ZM79 84h5v5h-5ZM64 89h5v5h-5Z" fill="#138eaa"/>
+    <path d="M39 54h5v5h-5ZM69 54h5v5h-5ZM84 54h5v5h-5ZM49 64h10v5h-10ZM69 64h10v5h-10ZM54 69h20v5h-20ZM59 79h5v5h-5ZM44 89h5v5h-5ZM79 89h5v5h-5Z" fill="#20dcd7"/>
+    <path d="M54 54h5v5h-5ZM59 59h10v5h-10ZM59 64h10v5h-10Z" fill="#defff6"/>
+  </g>
+
+  <!-- Squircle Rim Highlight -->
+  <rect x="2.75" y="2.75" width="122.5" height="122.5" rx="28.25" fill="none" stroke="url(#p9-rim)" stroke-width="1.5"/>
+</svg>
