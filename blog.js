@@ -532,7 +532,9 @@
       }
       postTags.appendChild(item);
     });
+    closeLightbox(false);
     postBody.innerHTML = renderBody(post);
+    enhancePostImages();
     verifyDemo(post);
     renderPostNav(post);
     document.title = post.title + ' · Blog';
@@ -552,6 +554,268 @@
       postNav.appendChild(link);
     });
   }
+
+  /* ---- 이미지 확대 라이트박스 ---------------------------------------- */
+  const LIGHTBOX_MAX_ZOOM = 4;
+  let lightboxImages = [];
+  let lightboxIndex = -1;
+  let lightboxOpen = false;
+  let lightboxScale = null;
+  let lightboxDrag = null;
+  let lightboxSuppressClick = false;
+  let lightboxReturnFocus = null;
+
+  const lightbox = document.createElement('div');
+  lightbox.id = 'post-lightbox';
+  lightbox.className = 'post-lightbox';
+  lightbox.hidden = true;
+  lightbox.setAttribute('role', 'dialog');
+  lightbox.setAttribute('aria-modal', 'true');
+  lightbox.setAttribute('aria-label', '이미지 확대 보기');
+  lightbox.innerHTML =
+    '<div class="post-lightbox-topbar">' +
+      '<span class="post-lightbox-counter" id="post-lightbox-counter" hidden></span>' +
+      '<div class="post-lightbox-actions">' +
+        '<button type="button" class="post-lightbox-btn" id="post-lightbox-zoom" aria-pressed="false">원본 크기</button>' +
+        '<button type="button" class="post-lightbox-btn post-lightbox-close" id="post-lightbox-close" aria-label="확대 창 닫기">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
+        '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="post-lightbox-stage" id="post-lightbox-stage">' +
+      '<img class="post-lightbox-img" id="post-lightbox-img" alt="" draggable="false">' +
+    '</div>' +
+    '<p class="post-lightbox-caption" id="post-lightbox-caption" hidden></p>' +
+    '<button type="button" class="post-lightbox-btn post-lightbox-nav prev" id="post-lightbox-prev" aria-label="이전 이미지" hidden>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>' +
+    '</button>' +
+    '<button type="button" class="post-lightbox-btn post-lightbox-nav next" id="post-lightbox-next" aria-label="다음 이미지" hidden>' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
+    '</button>';
+  document.body.appendChild(lightbox);
+
+  const lightboxCounter = lightbox.querySelector('#post-lightbox-counter');
+  const lightboxZoomBtn = lightbox.querySelector('#post-lightbox-zoom');
+  const lightboxCloseBtn = lightbox.querySelector('#post-lightbox-close');
+  const lightboxStage = lightbox.querySelector('#post-lightbox-stage');
+  const lightboxImg = lightbox.querySelector('#post-lightbox-img');
+  const lightboxCaption = lightbox.querySelector('#post-lightbox-caption');
+  const lightboxPrevBtn = lightbox.querySelector('#post-lightbox-prev');
+  const lightboxNextBtn = lightbox.querySelector('#post-lightbox-next');
+
+  function enhancePostImages() {
+    lightboxImages = Array.from(postBody.querySelectorAll('img')).filter(img => !img.closest('a'));
+    lightboxImages.forEach(img => {
+      img.classList.add('post-zoomable');
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.setAttribute('aria-label', (img.alt ? img.alt + ' — ' : '') + '이미지 확대 보기');
+    });
+  }
+
+  function getFitScale() {
+    const nw = lightboxImg.naturalWidth;
+    const nh = lightboxImg.naturalHeight;
+    if (!nw || !nh) return 1;
+    const cs = getComputedStyle(lightboxStage);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const availW = Math.max(1, lightboxStage.clientWidth - padX);
+    const availH = Math.max(1, lightboxStage.clientHeight - padY);
+    return Math.min(1, availW / nw, availH / nh);
+  }
+
+  function setLightboxScale(scale, anchor = null) {
+    if (scale === null) {
+      lightboxScale = null;
+      lightbox.classList.remove('is-zoomed');
+      lightboxImg.style.width = '';
+      lightboxImg.style.height = '';
+      lightboxZoomBtn.setAttribute('aria-pressed', 'false');
+      lightboxZoomBtn.textContent = '원본 크기';
+      lightboxStage.scrollTop = 0;
+      lightboxStage.scrollLeft = 0;
+      return;
+    }
+    const nw = lightboxImg.naturalWidth;
+    const nh = lightboxImg.naturalHeight;
+    if (!nw || !nh) return;
+    const fitScale = getFitScale();
+    if (scale <= fitScale + 0.005) {
+      setLightboxScale(null);
+      return;
+    }
+    const nextScale = Math.min(LIGHTBOX_MAX_ZOOM, Math.max(fitScale, scale));
+    let relX = 0;
+    let relY = 0;
+    let hasAnchor = false;
+    if (anchor) {
+      const prevRect = lightboxImg.getBoundingClientRect();
+      if (prevRect.width > 0 && prevRect.height > 0) {
+        relX = (anchor.clientX - prevRect.left) / prevRect.width;
+        relY = (anchor.clientY - prevRect.top) / prevRect.height;
+        hasAnchor = true;
+      }
+    }
+    lightboxScale = nextScale;
+    lightbox.classList.add('is-zoomed');
+    lightboxImg.style.width = Math.round(nw * nextScale) + 'px';
+    lightboxImg.style.height = Math.round(nh * nextScale) + 'px';
+    lightboxZoomBtn.setAttribute('aria-pressed', 'true');
+    lightboxZoomBtn.textContent = '화면 맞춤 (' + Math.round(nextScale * 100) + '%)';
+    if (hasAnchor) {
+      const nextRect = lightboxImg.getBoundingClientRect();
+      lightboxStage.scrollLeft += (nextRect.left + relX * nextRect.width) - anchor.clientX;
+      lightboxStage.scrollTop += (nextRect.top + relY * nextRect.height) - anchor.clientY;
+    }
+  }
+
+  function toggleLightboxZoom() {
+    if (lightboxScale !== null) {
+      setLightboxScale(null);
+      return;
+    }
+    const fit = getFitScale();
+    setLightboxScale(fit >= 0.99 ? 2 : 1);
+  }
+
+  function zoomLightboxBy(factor, anchor = null) {
+    const nw = lightboxImg.naturalWidth;
+    if (!nw) return;
+    const current = lightboxScale ?? ((lightboxImg.getBoundingClientRect().width / nw) || getFitScale());
+    setLightboxScale(current * factor, anchor);
+  }
+
+  function endLightboxDrag() {
+    if (!lightboxDrag) return;
+    if (lightboxDrag.moved) {
+      lightboxSuppressClick = true;
+      setTimeout(() => { lightboxSuppressClick = false; }, 0);
+    }
+    lightboxDrag = null;
+    lightbox.classList.remove('is-dragging');
+  }
+
+  function showLightboxAt(index) {
+    if (!lightboxImages.length) return;
+    endLightboxDrag();
+    lightboxIndex = ((index % lightboxImages.length) + lightboxImages.length) % lightboxImages.length;
+    const source = lightboxImages[lightboxIndex];
+    lightboxImg.src = source.currentSrc || source.src;
+    lightboxImg.alt = source.alt || '';
+    const captionText = (source.alt || '').trim();
+    lightboxCaption.textContent = captionText;
+    lightboxCaption.hidden = !captionText;
+    const multiple = lightboxImages.length > 1;
+    lightboxCounter.textContent = (lightboxIndex + 1) + ' / ' + lightboxImages.length;
+    lightboxCounter.hidden = !multiple;
+    lightboxPrevBtn.hidden = !multiple;
+    lightboxNextBtn.hidden = !multiple;
+    setLightboxScale(null);
+  }
+
+  function openLightbox(targetImg) {
+    const index = lightboxImages.indexOf(targetImg);
+    if (index === -1) return;
+    lightboxReturnFocus = document.activeElement;
+    lightboxOpen = true;
+    lightbox.hidden = false;
+    body.classList.add('lightbox-open');
+    if (reducedMotion.matches || body.dataset.liquidMotion === 'reduced') {
+      lightbox.classList.add('is-open');
+    } else {
+      requestAnimationFrame(() => {
+        if (lightboxOpen) lightbox.classList.add('is-open');
+      });
+    }
+    showLightboxAt(index);
+    lightboxCloseBtn.focus();
+  }
+
+  function closeLightbox(restoreFocus = true) {
+    if (!lightboxOpen) return;
+    endLightboxDrag();
+    lightboxOpen = false;
+    lightbox.classList.remove('is-open');
+    lightbox.hidden = true;
+    body.classList.remove('lightbox-open');
+    setLightboxScale(null);
+    lightboxImg.removeAttribute('src');
+    if (restoreFocus && lightboxReturnFocus && lightboxReturnFocus.isConnected && body.dataset.view === 'post') {
+      lightboxReturnFocus.focus();
+    }
+    lightboxReturnFocus = null;
+  }
+
+  function stepLightbox(delta) {
+    if (lightboxOpen && lightboxImages.length > 1) showLightboxAt(lightboxIndex + delta);
+  }
+
+  postBody.addEventListener('click', event => {
+    const img = event.target.closest('img.post-zoomable');
+    if (img) openLightbox(img);
+  });
+  postBody.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const img = event.target.closest('img.post-zoomable');
+    if (!img) return;
+    event.preventDefault();
+    openLightbox(img);
+  });
+  lightbox.addEventListener('wheel', event => {
+    if (!lightboxOpen) return;
+    event.preventDefault();
+    let delta = event.deltaY;
+    if (event.deltaMode === 1) delta *= 16;
+    else if (event.deltaMode === 2) delta *= 120;
+    const clamped = Math.max(-120, Math.min(120, delta));
+    const factor = Math.pow(1.0018, -clamped);
+    zoomLightboxBy(factor, { clientX: event.clientX, clientY: event.clientY });
+  }, { passive: false });
+  lightboxImg.addEventListener('mousedown', event => {
+    if (!lightboxOpen || lightboxScale === null || event.button !== 0) return;
+    event.preventDefault();
+    lightboxDrag = {
+      startX: event.clientX,
+      startY: event.clientY,
+      scrollLeft: lightboxStage.scrollLeft,
+      scrollTop: lightboxStage.scrollTop,
+      moved: false
+    };
+    lightbox.classList.add('is-dragging');
+  });
+  window.addEventListener('mousemove', event => {
+    if (!lightboxDrag) return;
+    const dx = event.clientX - lightboxDrag.startX;
+    const dy = event.clientY - lightboxDrag.startY;
+    if (!lightboxDrag.moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+      lightboxDrag.moved = true;
+    }
+    if (lightboxDrag.moved) {
+      lightboxStage.scrollLeft = lightboxDrag.scrollLeft - dx;
+      lightboxStage.scrollTop = lightboxDrag.scrollTop - dy;
+    }
+  });
+  window.addEventListener('mouseup', endLightboxDrag);
+  window.addEventListener('blur', endLightboxDrag);
+  lightbox.addEventListener('click', event => {
+    if (lightboxSuppressClick) {
+      lightboxSuppressClick = false;
+      return;
+    }
+    if (event.target === lightbox || event.target === lightboxStage) closeLightbox();
+  });
+  lightboxImg.addEventListener('click', () => {
+    if (lightboxSuppressClick) {
+      lightboxSuppressClick = false;
+      return;
+    }
+    toggleLightboxZoom();
+  });
+  lightboxZoomBtn.addEventListener('click', () => toggleLightboxZoom());
+  lightboxCloseBtn.addEventListener('click', () => closeLightbox());
+  lightboxPrevBtn.addEventListener('click', () => stepLightbox(-1));
+  lightboxNextBtn.addEventListener('click', () => stepLightbox(1));
 
   /* ---- 고정 제목 바 --------------------------------------------------
      본문 머릿글이 화면 밖으로 나가면 제목을 탭 바 한가운데에 얹습니다.
@@ -575,6 +839,7 @@
   }
 
   function setView(view) {
+    if (view !== 'post') closeLightbox(false);
     body.dataset.view = view;
     if (view === 'list' && portal().section === 'blog') document.title = 'Blog · sonic-blog';
     requestTitlebar();
@@ -694,6 +959,31 @@
 
   document.getElementById('post-back').addEventListener('click', backToList);
   document.addEventListener('keydown', event => {
+    if (lightboxOpen) {
+      const noMod = !event.ctrlKey && !event.metaKey && !event.altKey;
+      const isPrev = event.key === 'ArrowLeft' || (noMod && (event.code === 'KeyA' || event.key === 'a' || event.key === 'A'));
+      const isNext = event.key === 'ArrowRight' || (noMod && (event.code === 'KeyD' || event.key === 'd' || event.key === 'D'));
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeLightbox();
+      } else if (isPrev) {
+        event.preventDefault();
+        stepLightbox(-1);
+      } else if (isNext) {
+        event.preventDefault();
+        stepLightbox(1);
+      } else if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        zoomLightboxBy(1.25);
+      } else if (event.key === '-') {
+        event.preventDefault();
+        zoomLightboxBy(0.8);
+      } else if (event.key === '0') {
+        event.preventDefault();
+        setLightboxScale(null);
+      }
+      return;
+    }
     if (event.key === 'Escape' && body.dataset.view === 'post') backToList();
   });
 

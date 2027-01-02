@@ -24,11 +24,16 @@
 ## 주요 설계 결정
 - **초기 섹션 결정 (`index.html`)**: 루트 URL 접속 시 직전 방문 섹션(`projects-portal-section`)을 `localStorage`에서 복원하지 않고, URL 해시가 `#/blog`로 시작할 때만 `blog`로 열고 기본 접속은 항상 `projects`로 시작함. (`mode`, `motion`, `category`, `sort` 설정은 계속 `localStorage` 유지)
 - **게시물 정렬 (`tools/build-posts.mjs`, `blog.js`)**: 동일 날짜 포스트도 `posts/index.json` 순서를 보조 키로 유지해 최신 추가 글이 상단에 노출됨.
+- **본문 이미지 확대 라이트박스 (`blog.js`, `blog.css`)**: 마크다운 본문 이미지 중 링크(`<a>`) 내부가 아닌 `.prose img`에 `post-zoomable`을 부여해 클릭·키보드(`Enter`/`Space`)로 Liquid Glass 오버레이 라이트박스(`#post-lightbox`, `z-index: 100`)를 연다. 커서 위치 기준 마우스 휠 연속 확대·축소(`Fit`–`400%`), 상단 버튼·이미지 클릭(`화면 맞춤` ↔ `원본 크기`/소형 이미지는 `200%`), 확대 시 마우스 드래그 이동(드래그 직후 오작동 `click` 차단), 키보드 줌 단축키(`+`/`=`/`-`/`0`), `alt` 캡션, 다중 이미지 카운터 및 이전/다음(`←`/`→`, `A`/`D` — 한영 입력기 대응 `event.code` 체크, 수정키 조합 제외) 이동을 지원하며, 라이트박스가 열려 있을 때 `Escape`는 `backToList()`보다 우선해 라이트박스만 닫는다. 좌우 이동 버튼은 밝은 차트 위 가독성을 위해 어두운 반투명 유리 배경을 사용한다.
 
-## 현재 상태 및 검증 결과 (2026-12-31)
-- `index.html`에서 `projects-portal-section`의 `localStorage` 저장·복원을 제거하고 `location.hash` 기반 초기화로 변경 완료.
-- 로컬 HTTP 서버 + Edge 헤드리스 DOM 검증 완료:
-  - `/index.html` → `#projects-view` 표시 (`#blog-view`, `#post-view` 숨김)
-  - `/index.html#/blog` → `#blog-view` 표시 (`#projects-view`, `#post-view` 숨김)
-  - `/index.html#/blog/writing-guide` → `#post-view` 표시 (`기록 작성 가이드`)
+## 현재 상태 및 검증 결과 (2027-01-02)
+- `index.html`: `projects-portal-section`의 `localStorage` 저장·복원 제거 및 `location.hash` 기반 초기화 적용 완료 (`origin/main` 푸시 완료).
+- `blog.js`, `blog.css`: 본문 이미지 확대 라이트박스(1안) + 마우스 휠 확대·축소 및 드래그 이동 구현 완료.
+- `node -c blog.js` 및 로컬 HTTP 서버 + Edge 헤드리스 CDP 검증 완료 (`amperite-strata-glimmer-turbo-8models-benchmark`, 이미지 5장):
+  - 기본 Fit(`822×669`, `원본 크기`) → 휠 확대 4단계(`154%`, `1948×1587`, `cursor: grab`, 커서 기준 스크롤 `477, 384`) 확인
+  - 드래그(`-120, -80`) → `scrollLeft +120`, `scrollTop +80`, `is-dragging` 적용 및 드래그 후 클릭 오작동 차단(`isZoomed: true`, `hidden: false`) 확인
+  - 최대 배율 상한(`400%`, `5056px` = `1264×4`) 및 휠 축소 시 `Fit`(`원본 크기`, inline 크기 초기화) 복귀 확인
+  - 키보드 줌(`+` → `81%`, `-` → `65%`, `0` → `Fit`), `ArrowRight` → `2 / 5` 이동 시 줌 자동 초기화 확인
+  - 첫 `Escape` → 라이트박스만 닫히고 `post` 뷰 유지, 두 번째 `Escape` → `list` 뷰(`#/blog`) 복귀
+  - 휠 확대(`154%`) 스크린샷 육안 확인 완료
 - 상태: `origin/main` 커밋 및 푸시 완료 (GitHub Pages 자동 배포 대상)
