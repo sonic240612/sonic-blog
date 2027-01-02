@@ -28,12 +28,6 @@
 
 ## 현재 상태 및 검증 결과 (2027-01-02)
 - `index.html`: `projects-portal-section`의 `localStorage` 저장·복원 제거 및 `location.hash` 기반 초기화 적용 완료 (`origin/main` 푸시 완료).
-- `blog.js`, `blog.css`: 본문 이미지 확대 라이트박스(1안) + 마우스 휠 확대·축소 및 드래그 이동 구현 완료.
-- `node -c blog.js` 및 로컬 HTTP 서버 + Edge 헤드리스 CDP 검증 완료 (`amperite-strata-glimmer-turbo-8models-benchmark`, 이미지 5장):
-  - 기본 Fit(`822×669`, `원본 크기`) → 휠 확대 4단계(`154%`, `1948×1587`, `cursor: grab`, 커서 기준 스크롤 `477, 384`) 확인
-  - 드래그(`-120, -80`) → `scrollLeft +120`, `scrollTop +80`, `is-dragging` 적용 및 드래그 후 클릭 오작동 차단(`isZoomed: true`, `hidden: false`) 확인
-  - 최대 배율 상한(`400%`, `5056px` = `1264×4`) 및 휠 축소 시 `Fit`(`원본 크기`, inline 크기 초기화) 복귀 확인
-  - 키보드 줌(`+` → `81%`, `-` → `65%`, `0` → `Fit`), `ArrowRight` → `2 / 5` 이동 시 줌 자동 초기화 확인
-  - 첫 `Escape` → 라이트박스만 닫히고 `post` 뷰 유지, 두 번째 `Escape` → `list` 뷰(`#/blog`) 복귀
-  - 휠 확대(`154%`) 스크린샷 육안 확인 완료
+- `blog.js`, `blog.css`: 본문 이미지 확대 라이트박스(1안) + 마우스 휠 확대·축소 및 드래그 이동 구현 완료 (`origin/main` 푸시 완료).
+- `Pi Studio` v1.0.0 동기화: `assets/project-icons/pi-studio.svg`(고정 `#be5440` + 흰색 `π`, 다크모드 색상 전환 미디어 쿼리 제외), `index.html` 설명·`artwork` 틴트(`#f6dfd7`, `#be5440`), `README.md` 및 `assets/project-icons/README.md` 갱신, `sonic240612/assets/project-icons/pi-studio.svg` 동기화 완료.
 - 상태: `origin/main` 커밋 및 푸시 완료 (GitHub Pages 자동 배포 대상)

@@ -6,6 +6,7 @@ Liquid Glass 카드 전용 SVG 아이콘입니다. Animated·Simple 디자인에
 
 - `lodex.svg`: Lodex 저장소 `apps/desktop/app-icon.svg` 원본을 수정 없이 복사. 짙은 배경, 연두색 L과 점 형태를 유지합니다.
 - `hand-in-hand.svg`: hand-in-hand 저장소 `public/index.html`의 `brand-mark`(↔)와 `public/style.css`의 초록색·-27도 회전을 바탕으로 벡터화. 별도 원본 이미지 파일은 없으며, 밝은 앱 타일 배경만 추가했습니다.
+- `pi-studio.svg`: Pi-Studio 저장소 v1.0.0 `apps/desktop/build/icon.svg`(-6도 기울어진 테라코타 `#be5440` 타일과 흰색 `π`) 기반. `<img>` 및 사이트 자체 테마 토글과의 불일치를 피하기 위해 다크모드 색상 전환 미디어 쿼리는 제외하고 고정 색상으로 유지합니다.
 
 ## 포털용으로 제작한 아이콘
 
@@ -26,7 +27,6 @@ Liquid Glass 카드 전용 SVG 아이콘입니다. Animated·Simple 디자인에
 | `pi-compact-model.svg` | 컨텍스트 압축과 듀얼 모델 요약 라우팅 |
 | `clipview.svg` | 웹 영상 크롭 프레임과 다중 PiP 뷰어 |
 | `hotedges.svg` | 화면 꼭짓점·모서리 활성 영역과 커서 |
-| `pi-studio.svg` | 데스크톱 창과 그라데이션 π(Pi) 마크 |
 | `ampere-turbo.svg` | NVIDIA Ampere 텐서 코어 타일과 터보 번개 |
 | `pi-openai-compat.svg` | pi(π)와 OpenAI 호환 API 인증 브리지 |
 | `porthole-9.svg` | 발광 플랑크톤 스프라이트와 심해 관측창 |

@@ -39,7 +39,7 @@
 | hand-in-hand | 여러 사람이 하나의 Codex 세션을 이어가는 협업 프로토타입 | [바로가기](https://github.com/sonic240612/hand-in-hand) |
 | pi-telegram | 실시간 pi 코딩 에이전트 세션을 Telegram에서 제어하는 브리지 확장 | [바로가기](https://github.com/sonic240612/pi-telegram) |
 | pi-compact-model | pi 코딩 에이전트의 컨텍스트 압축과 브랜치 요약을 별도 모델로 분리 실행하는 확장 | [바로가기](https://github.com/sonic240612/pi-compact-model) |
-| Pi Studio | Electron + React 기반의 pi 코딩 에이전트 멀티 세션 데스크톱 GUI | [바로가기](https://github.com/sonic240612/Pi-Studio) |
+| Pi Studio | 프로젝트별 대화·도구 실행·터미널을 함께 다루는 pi 데스크톱 앱 | [바로가기](https://github.com/sonic240612/Pi-Studio) |
 | ampere-turbo | NVIDIA Ampere(sm_86) 전용 하이브리드 INT4/W4A4 GGUF 추론 엔진 & 웹 대시보드 | [바로가기](https://github.com/sonic240612/ampere-turbo) |
 | pi-openai-compat | /login만으로 OpenAI 호환 API를 연결하고 모델·추론 기능을 자동 탐색하는 pi 확장 | [바로가기](https://github.com/sonic240612/pi-openai-compat) |
 
